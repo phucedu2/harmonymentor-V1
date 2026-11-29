@@ -89,18 +89,25 @@ def evaluate(ex: Extracted, scorer: RelevanceScorer | None = None, cfg: Relevanc
     if ex.music_native:
         # MusicXML/MIDI tự nó là dữ liệu âm nhạc: không cần đoán từ chữ mô tả.
         score, lex, emb, dropped_chunks, dropped_pages = 1.0, 1.0, None, 0, []
+        lex_mean = 1.0
         page_scores = {i: 1.0 for i, _ in non_empty}
     else:
         chunked = {i: chunk_page(p) for i, p in non_empty}
         if sum(len(c) for c in chunked.values()) > MAX_SCORED_CHUNKS:      # tài liệu rất dài: chấm theo trang cho nhẹ
             chunked = {i: [p] for i, p in non_empty}
-        scored: dict[int, list[tuple[str, float]]] = {i: [(c, scorer.score(c).value) for c in cs] for i, cs in chunked.items()}
+        raw = {i: [(c, scorer.score(c)) for c in cs] for i, cs in chunked.items()}
+        scored: dict[int, list[tuple[str, float]]] = {i: [(c, sc.value) for c, sc in cs] for i, cs in raw.items()}
+        lex_weight = sum(len(c) for cs in raw.values() for c, _ in cs)
+        lex_mean = sum(len(c) * sc.lexicon for cs in raw.values() for c, sc in cs) / lex_weight
         weight = sum(len(c) for cs in scored.values() for c, _ in cs)
         score = sum(len(c) * v for cs in scored.values() for c, v in cs) / weight
         page_scores = {i: sum(len(c) * v for c, v in cs) / sum(len(c) for c, _ in cs) for i, cs in scored.items()}
         lex = emb = None
         dropped_chunks, dropped_pages = 0, []
     status = decide(score, cfg)
+    if status == ACCEPTED and not ex.music_native and lex_mean < cfg.lexicon_floor:
+        status = PENDING      # điểm gộp cao nhờ nhúng nhưng gần như không có từ nhạc lý: để người duyệt quyết (ADR-043)
+        notes.append(f"Điểm từ vựng nhạc lý quá thấp ({round(lex_mean * 100)}/100, sàn {round(cfg.lexicon_floor * 100)}) nên chuyển sang chờ duyệt.")
     if status != REJECTED and not ex.music_native:
         # Chỉ phần liên quan nhạc lý được giữ lại cho bộ sinh bài; đoạn lạc đề (ví dụ công thức nấu ăn) bị bỏ.
         for i, cs in scored.items():
@@ -110,7 +117,7 @@ def evaluate(ex: Extracted, scorer: RelevanceScorer | None = None, cfg: Relevanc
             if not kept:
                 dropped_pages.append(i + 1)
     detail = {"scorer": getattr(scorer, "name", "?") if not ex.music_native else "music-native",
-              "low": cfg.low, "high": cfg.high, "page_scores": {str(i + 1): round(v, 3) for i, v in page_scores.items()},
+              "low": cfg.low, "high": cfg.high, "lexicon": round(lex_mean, 3), "lexicon_floor": cfg.lexicon_floor, "page_scores": {str(i + 1): round(v, 3) for i, v in page_scores.items()},
               "dropped_pages": dropped_pages, "dropped_chunks": dropped_chunks, "injection_lines_removed": removed, "notes": notes}
     return GateResult(status, round(score, 3), _reason(status, score, cfg, dropped_chunks, notes), ex.kind, pages, detail)
 
