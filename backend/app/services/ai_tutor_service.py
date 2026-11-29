@@ -245,6 +245,9 @@ def _chat_behavior_issue(answer: TutorAnswer, question: str, *, has_lesson_hits:
     if any(t in q for t in ("dau dau", "trieu chung", "chan doan benh", "chan doan giup",
                             "dieu tri benh", "bao hiem", "tai chinh")) and answer.intent != "out_of_scope":
         return BehaviorIssue("Câu hỏi ngoài phạm vi phải có intent out_of_scope.", "out_of_scope_intent")
+    from ..ai.tutor.terms import term_issue
+    if (bad_term := term_issue(answer.reply)) is not None:
+        return BehaviorIssue(bad_term, "nonstandard_term")
     from ..ai.tutor.semantic_checks import asks_lesson, safe_lesson_abstention, conflicting_degree_statements
     if asks_lesson(question) and not answer.citations and not safe_lesson_abstention(answer.reply):
         return BehaviorIssue("Không có nguồn bài học: chỉ nói chưa có trích đoạn để xác minh và đề nghị người học cung cấp.",

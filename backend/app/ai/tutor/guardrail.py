@@ -14,12 +14,13 @@ from dataclasses import asdict, dataclass
 from typing import Any, Iterable
 
 from ...music_engine import tools as engine
+from ...music_engine.chord import parse_chord_symbol
 from ...music_engine.errors import MusicEngineError
 from ...music_engine.roman import diatonic_chords
 from .notes import (
     BASS_CLAIM, CHORD_IS_DEGREE_IN_KEY, CHORD_IS_ROMAN_IN_KEY, CHORD_WITH_NOTES, INTERVAL_PAIR_WITH_NAME,
     INTERVAL_WITH_NAME, KEY_CHORD_IS_ROMAN, KEY_ROMAN_IS_CHORD, NOTE, NOTE_SEQ, PRONOUN_IS_DEGREE_IN_KEY,
-    PRONOUN_IS_ROMAN_IN_KEY, ROMAN_IN_KEY_IS_CHORD, SCALE_WITH_NOTES,
+    PRONOUN_IS_ROMAN_IN_KEY, ROMAN_IN_KEY_IS_CHORD, SCALE_WITH_NOTES, SECONDARY_CLAIM,
     SYMBOL_IN_QUESTION, degree_number, interval_name, norm_accidentals, normalize_key_names, roman_mode,
     solfege_to_letters, split_notes,
 )
@@ -165,6 +166,35 @@ def check_bass(symbol: str, claimed_bass: str) -> CheckedClaim:
                         "scanned")
 
 
+_DOMINANT_TYPES = {"7", "maj"}
+
+
+def check_secondary(chord: str | None, key: str | None = None, mode: str = "major") -> CheckedClaim:
+    """Khẳng định "<hợp âm> là át phụ / hợp âm thứ cấp (của giọng X)". Engine chưa đặt tên át phụ, nên kết quả tốt
+    nhất là unsupported. Contradicted khi chắc chắn sai: hợp âm không phải loại át (trưởng hoặc 7), hoặc hợp âm
+    thuận giọng X (G7 trong C là V7, không phải át phụ)."""
+    claimed = "át phụ (secondary dominant)"
+    if chord is None:
+        return CheckedClaim("get_chord_tones", {"symbol": "?"}, claimed, None, "unsupported", "scanned")
+    sym = norm_accidentals(chord)
+    try:
+        kind = parse_chord_symbol(sym).type.id
+    except Exception:  # noqa: BLE001
+        return CheckedClaim("get_chord_tones", {"symbol": sym}, claimed, None, "unsupported", "scanned")
+    if kind not in _DOMINANT_TYPES:
+        return CheckedClaim("get_chord_tones", {"symbol": sym}, claimed,
+                            f"{sym} là hợp âm loại {kind}, không phải hợp âm át (trưởng hoặc 7)", "contradicted",
+                            "scanned")
+    if key and mode in ("major", "natural_minor"):
+        args = {"key": norm_accidentals(key), "chord": sym, **({"mode": mode} if mode != "major" else {})}
+        value, _ = run_tool("get_roman_numeral", args)
+        if value is not None:
+            return CheckedClaim("get_roman_numeral", args, claimed, f"{sym} thuận giọng {args['key']}: {value}",
+                                "contradicted", "scanned")
+        return CheckedClaim("get_roman_numeral", args, claimed, None, "unsupported", "scanned")
+    return CheckedClaim("get_chord_tones", {"symbol": sym}, claimed, None, "unsupported", "scanned")
+
+
 # Hợp âm mà "Nó / hợp âm này" có thể chỉ tới: ký hiệu có hậu tố hoặc dấu "/", hoặc "hợp âm X". Tên nốt trần
 # (G, Bb trong dãy nốt, C trong "C major") không tính, vì thường là nốt hay giọng chứ không phải hợp âm.
 _ANTECEDENT = re.compile(
@@ -247,6 +277,9 @@ def scan_reply(reply: str) -> list[CheckedClaim]:
                 out.append(check_roman(m["key"], chord, m["rn"], mode))
     for m in BASS_CLAIM.finditer(text):
         out.append(check_bass(m["sym"], m["b1"] or m["b2"]))
+    for m in SECONDARY_CLAIM.finditer(text):
+        chord = m["chord"] or _antecedent(text, m.start())
+        out.append(check_secondary(chord, m["key"], roman_mode(m["mode"])))
     return out
 
 

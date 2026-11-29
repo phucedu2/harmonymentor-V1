@@ -323,6 +323,18 @@ def gather(question: str, embedder: Embedder | None, *, top_k: int = 4, context:
 
 
 def route(sig: Signals, th: dict[str, float]) -> Decision:
+    return _engine_pointer(_route_with_context(sig, th))
+
+
+def _engine_pointer(dec: Decision) -> Decision:
+    """Câu có dữ kiện Engine: bài gợi ý lấy theo loại dữ kiện, không theo điểm khớp chữ (28/11, "C/E" -> L07)."""
+    if dec.engine.facts and not dec.later_lesson:
+        from .lesson_map import engine_lesson
+        dec.nearest_lesson = engine_lesson(dec.engine.facts)
+    return dec
+
+
+def _route_with_context(sig: Signals, th: dict[str, float]) -> Decision:
     dec = _route(sig, th)
     if sig.engine.context_used or sig.engine.context_note:
         return Decision("B", "engine" if sig.engine.facts and not sig.engine.unknown else "unknown",

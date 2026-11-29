@@ -104,6 +104,14 @@ BASS_CLAIM = re.compile(
     rf"(?:(?:bass|trầm|thấp nhất|dưới cùng)\s*(?:là|:|=)\s*(?:nốt\s+)?(?P<b1>{NOTE})(?![A-Za-z0-9#])"
     rf"|(?P<b2>{NOTE})(?![A-Za-z0-9#])\s+(?:ở|làm|nằm ở|đặt ở)\s+(?:vị trí\s+)?(?:nốt\s+)?(?:bass|trầm|thấp nhất|dưới cùng))")
 
+# "Am7 là át phụ", "Đây là hợp âm thứ cấp của A minor", "D7 là secondary dominant trong giọng C".
+_SECONDARY = r"(?i:thứ cấp|át phụ|dominant phụ|secondary dominant)"
+SECONDARY_CLAIM = re.compile(
+    rf"(?:(?<![A-Za-z0-9#/])(?P<chord>{CHORD})(?![A-Za-z0-9#])"
+    rf"|(?<![\wÀ-ỹ])(?P<pron>{_PRONOUN}|[Đđ]ây|[Đđ]ó)(?![\wÀ-ỹ]))"
+    rf"\s*(?:là|=)\s*(?:một\s+)?(?:(?i:hợp âm)\s+)?{_SECONDARY}(?![\wÀ-ỹ])"
+    rf"(?:\s+(?:của|trong)\s+{_KEY})?")
+
 
 def degree_number(match: re.Match) -> int:
     """Số bậc 1–7 từ một kết quả CHORD_IS_DEGREE_IN_KEY."""
