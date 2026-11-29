@@ -272,7 +272,7 @@ def general_reply(reply, claims=None, intent="concept"):
                        "suggested_actions": [], "intent": intent}, ensure_ascii=False)
 
 
-# --- ADR-021: luồng B không gọi AI; câu chưa có nội dung đã duyệt được nói rõ -----------------------------------
+# --- ADR-044: luồng B không gọi AI; câu chưa có nội dung đã duyệt được nói rõ -----------------------------------
 
 NOT_APPROVED_MARK = "chưa có nội dung đã duyệt"
 
@@ -369,7 +369,7 @@ def test_non_music_or_blocked_still_refused(q):
 
 
 def test_api_flow_a_uncited_answer_not_retried(fake):
-    # ADR-021: kho có đoạn bài nhưng AI nói "không biết": không hỏi lại kiến thức chung, nói rõ là chưa được duyệt.
+    # ADR-044: kho có đoạn bài nhưng AI nói "không biết": không hỏi lại kiến thức chung, nói rõ là chưa được duyệt.
     fake.script = [general_reply("Mình không biết câu này vì các bài học hiện có chưa dạy.")]
     body = ask("Cmaj7 khác C7 chỗ nào?")
     assert len(fake.calls) == 1 and "LESSON_CHUNKS" in fake.calls[0][1]

@@ -163,7 +163,7 @@ def test_pipeline_ai_tu_choi_hai_lan_thi_tra_cau_engine(tmp_path, monkeypatch):
             db.commit()
         d, _ = ts.answer_question(db, db.get(User, "eval-user"), "E natural minor scale có nốt gì?", [], None,
                                   Refuses(), datetime.now(timezone.utc))
-    # Sau gộp thang-music (ADR-021 luồng B không gọi AI): kết quả Engine vẫn đúng và không tốn lượt Gemini.
+    # Sau gộp thang-music (ADR-044 luồng B không gọi AI): kết quả Engine vẫn đúng và không tốn lượt Gemini.
     assert "E F# G A B C D" in d.reply and Refuses.calls == 0, (d.reply, Refuses.calls)
 
 

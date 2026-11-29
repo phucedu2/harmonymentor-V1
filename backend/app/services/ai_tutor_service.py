@@ -442,7 +442,7 @@ def _b_without_ai(dec, titles: dict[str, str], reason: str, question: str = "") 
 
 
 def _b_not_approved(dec, titles: dict[str, str], question: str) -> Draft:
-    """ADR-021: luồng B không gọi AI. Dùng dữ kiện Engine (đã tính được), FAQ đã duyệt hoặc bài sẽ học sau;
+    """ADR-044: luồng B không gọi AI. Dùng dữ kiện Engine (đã tính được), FAQ đã duyệt hoặc bài sẽ học sau;
     còn lại nói rõ là chưa có nội dung đã duyệt. Không gợi ý bài chỉ khớp từ khóa."""
     if dec.kind == "engine":
         d = _engine_only_answer(dec, titles)

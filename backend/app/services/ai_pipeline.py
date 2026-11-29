@@ -410,7 +410,7 @@ class General(Node):
         return ctx.flow == "B"
 
     def run(self, ctx: Ctx) -> None:
-        # Gộp thang-music: ADR-021 của Thắng thay ADR-020. Luồng B không gọi AI viết kiến thức chung; dùng dữ kiện
+        # Gộp thang-music: ADR-044 của Thắng thay ADR-020. Luồng B không gọi AI viết kiến thức chung; dùng dữ kiện
         # Engine, FAQ đã duyệt hoặc nói rõ "chưa có nội dung đã duyệt". `_general_answer` còn trong ai_tutor_service
         # để khôi phục ADR-020 nếu nhóm quyết định giữ.
         _done(ctx, ts._b_not_approved(ctx.dec, ctx.titles, ctx.question))
@@ -542,7 +542,7 @@ class Safety(Node):
 
 
 class UnknownFallback(Node):
-    """AI tự nói "không biết" mà không trích được đoạn nào: không hỏi lại kiến thức chung (ADR-021 của Thắng), nói rõ
+    """AI tự nói "không biết" mà không trích được đoạn nào: không hỏi lại kiến thức chung (ADR-044 của Thắng), nói rõ
     là chưa có nội dung đã duyệt."""
 
     name = "unknown_fallback"

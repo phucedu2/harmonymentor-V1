@@ -62,7 +62,7 @@ def test_rs27_new_learner_gets_recommendation_not_refusal():
 
 def test_rs07_ai_off_says_not_found_without_off_topic_pointer():
     body = ask("Kết cấu fugue là gì?")
-    # ADR-021: câu ngoài kho bài nói rõ là chưa có nội dung đã duyệt (không còn câu "chưa tìm thấy").
+    # ADR-044: câu ngoài kho bài nói rõ là chưa có nội dung đã duyệt (không còn câu "chưa tìm thấy").
     assert "chưa có nội dung đã duyệt" in body["reply"] and "tạm nghỉ" not in body["reply"]
 
 
