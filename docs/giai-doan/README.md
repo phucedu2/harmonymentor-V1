@@ -83,3 +83,4 @@ Các giai đoạn 0.2 → 2.3 là lộ trình của bản code gốc (zip v0.1.0
 - 29/11/2026 — [ADR-043](../decisions/ADR-043-sua-loi-thu-nhieu-tai-lieu.md): ba sửa sau khi thử AI soạn bài với 5 tài liệu thật (sàn từ vựng cổng nhạc lý, trần token khi JSON bị cắt, bỏ phần kiểm quãng khỏi câu nhịp).
 - 29/11/2026 — [Gộp thang-music vào phuc-music](gop-thang-music/BAO_CAO_GOP.md): giải 11 xung đột, luồng B theo Thắng (ADR-021 của Thắng thay ADR-020 khi gộp), chờ nhóm xác nhận.
 - 29/11/2026 — [ADR-044](../decisions/ADR-044-luong-b-khong-goi-ai.md) và [ADR-045](../decisions/ADR-045-engine-so-la-ma-thu-tu-nhien.md): luồng B không gọi AI; Engine số La Mã thứ tự nhiên. Đề xuất, chờ Thắng xác nhận.
+- 29/11/2026 — [ADR-046](../decisions/ADR-046-qlora-cuc-bo-qdrant-du-lieu-huan-luyen.md): provider QLoRA cục bộ, Qdrant, dữ liệu huấn luyện. Bản nháp, Thắng điền số liệu.
