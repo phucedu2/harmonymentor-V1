@@ -55,7 +55,8 @@ def test_cong_tac_ai_tat_thi_khong_tra_provider_va_ghi_nhat_ky(client, monkeypat
     fake = dc_replace(ai_tutor.settings, ai_enabled=True, gemini_api_key="x")
     monkeypatch.setattr(ai_tutor, "settings", fake)
     monkeypatch.setattr(admin_router, "settings", fake)
-    key = (True, True, fake.gemini_model, fake.gemini_fallback_model)
+    key = (True, getattr(fake, "tutor_llm_provider", "gemini"), getattr(fake, "local_qlora_adapter_dir", ""), True,
+           fake.gemini_model, fake.gemini_fallback_model)
     monkeypatch.setitem(ai_tutor._provider_cache, key, sentinel)
     dkey = (True, True, admin_router.settings.gemini_model)
     monkeypatch.setitem(admin_router._draft_provider_cache, dkey, sentinel)

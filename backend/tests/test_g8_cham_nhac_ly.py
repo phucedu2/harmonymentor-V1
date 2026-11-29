@@ -136,7 +136,7 @@ def test_fact_anchor_nhan_ra_cau_tra_loi_khong_neu_ket_qua_engine(q, reply, ok):
 
 
 def test_pipeline_ai_tu_choi_hai_lan_thi_tra_cau_engine(tmp_path, monkeypatch):
-    """Gemini từ chối liệt kê nốt âm giai hai lần liền: người học vẫn nhận kết quả đúng từ Music Engine."""
+    """Câu âm giai ngoài bài (luồng B): người học vẫn nhận kết quả đúng từ Music Engine."""
     import json as _json
 
     from app.ai.tutor import llm
@@ -163,7 +163,8 @@ def test_pipeline_ai_tu_choi_hai_lan_thi_tra_cau_engine(tmp_path, monkeypatch):
             db.commit()
         d, _ = ts.answer_question(db, db.get(User, "eval-user"), "E natural minor scale có nốt gì?", [], None,
                                   Refuses(), datetime.now(timezone.utc))
-    assert "E F# G A B C D" in d.reply and Refuses.calls == 2, (d.reply, Refuses.calls)
+    # Sau gộp thang-music (ADR-021 luồng B không gọi AI): kết quả Engine vẫn đúng và không tốn lượt Gemini.
+    assert "E F# G A B C D" in d.reply and Refuses.calls == 0, (d.reply, Refuses.calls)
 
 
 def test_cau_dao_quang_khong_bi_dinh_tuyen_sang_huong_dan_web():

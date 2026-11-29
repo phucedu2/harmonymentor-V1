@@ -212,8 +212,20 @@ class CallCounter:
 
 def get_provider(cfg, *, authoring: bool = False) -> LLMProvider | None:
     """`authoring=True`: soạn bài chạy nền, giãn lượt gọi (gói miễn phí 15 lượt/phút → 1 lượt mỗi 4,5 giây) và chờ khi 429
-    theo phút (ADR-042)."""
-    if not cfg.ai_enabled or not cfg.gemini_api_key:
+    theo phút (ADR-042). Provider QLoRA cục bộ (Thắng) chỉ dùng cho Tutor."""
+    if not cfg.ai_enabled:
+        return None
+    if getattr(cfg, "tutor_llm_provider", "gemini").lower() == "local_qlora" and not authoring:
+        if not getattr(cfg, "local_qlora_adapter_dir", "") or not getattr(cfg, "local_qlora_snapshot_root", ""):
+            return None
+        from .qlora_provider import LocalQLoRAProvider
+        return LocalQLoRAProvider(
+            adapter_dir=cfg.local_qlora_adapter_dir,
+            snapshot_root=cfg.local_qlora_snapshot_root,
+            wsl_python=getattr(cfg, "local_qlora_wsl_python", "/home/thang/hm-qlora-resolve-guj5dVKF/venv/bin/python"),
+            timeout_s=cfg.ai_timeout_seconds,
+        )
+    if not cfg.gemini_api_key:
         return None
     extra = {"min_interval_s": 4.5, "rate_wait_s": 30.0} if authoring else {}
     return GeminiProvider(api_key=cfg.gemini_api_key, model=cfg.gemini_model,

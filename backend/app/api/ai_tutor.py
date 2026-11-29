@@ -57,7 +57,14 @@ def provider_dep() -> LLMProvider | None:
     """Tách thành dependency để test thay bằng FakeProvider, không gọi mạng. Công tắc AI tắt (ADR-036) → None."""
     if not switch_on():
         return None
-    key = (settings.ai_enabled, bool(settings.gemini_api_key), settings.gemini_model, settings.gemini_fallback_model)
+    key = (
+        settings.ai_enabled,
+        getattr(settings, "tutor_llm_provider", "gemini"),
+        getattr(settings, "local_qlora_adapter_dir", ""),
+        bool(settings.gemini_api_key),
+        settings.gemini_model,
+        settings.gemini_fallback_model,
+    )
     if key not in _provider_cache:
         _provider_cache[key] = get_provider(settings)
     return _provider_cache[key]
