@@ -226,6 +226,9 @@ def _record_extra(db: Session, actor_id: str | None, target: tuple[str, str], wh
         db.commit()
 
 
+MAX_TOKENS_RETRY_CAP = 32768
+
+
 def call_json(db: Session, provider: LLMProvider, actor_id: str | None, target: tuple[str, str], what: str,
               system: str, user: str, schema: dict[str, Any], max_tokens: int = 8192, log: list | None = None):
     """Gọi AI, đọc JSON. JSON hỏng thì thử lại 1 lần (nguyên tắc 2, V6). Mỗi lần gọi trừ vào hạn mức chung (V5).
@@ -259,6 +262,9 @@ def call_json(db: Session, provider: LLMProvider, actor_id: str | None, target: 
             raise AdminContentError("AI_BAD_FORMAT", "AI trả về sai định dạng hai lần liền"
                                     + (" (câu trả lời dài quá giới hạn nên bị cắt)." if cut else "."), 502)
         # G-25: JSON hỏng vì hết token thì nhắc viết NGẮN hơn; nhắc "JSON hợp lệ" không giúp gì, lần sau vẫn bị cắt.
+        # ADR-043: nhắc thôi chưa đủ (tài liệu nhịp kép bị cắt 2 lần liền), nên lần thử lại còn nâng trần token gấp đôi.
+        if cut:
+            max_tokens = min(max_tokens * 2, MAX_TOKENS_RETRY_CAP)
         note = ("\n\nLần trước câu trả lời dài quá giới hạn nên bị cắt giữa chừng. Viết ngắn hơn: mỗi đoạn lý thuyết "
                 "tối đa 3 câu, lời giải tối đa 2 câu, ít câu hỏi hơn nếu cần. Chỉ trả về đúng một đối tượng JSON."
                 if cut else "\n\nLần trước bạn trả về không phải JSON hợp lệ theo schema. Chỉ trả về đúng một đối tượng JSON.")

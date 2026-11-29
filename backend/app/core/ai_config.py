@@ -33,6 +33,9 @@ class RelevanceConfig:
     model_dir: str = field(default_factory=lambda: os.getenv(
         "RELEVANCE_MODEL_DIR", str(Path(__file__).resolve().parents[2] / "models" / "relevance")))
     lexicon_weight: float = field(default_factory=lambda: _f("RELEVANCE_LEXICON_WEIGHT", 0.5))
+    # Sàn từ vựng để được NHẬN: embedding e5 nén (đại số Wikipedia vẫn ra 0,598 vì nhúng ~1,0 còn từ vựng = 0), nên tài liệu
+    # gần như không có từ nhạc lý (điểm từ vựng < sàn) chỉ được tối đa "chờ duyệt", dù điểm gộp cao. ADR-043.
+    lexicon_floor: float = field(default_factory=lambda: _f("RELEVANCE_LEXICON_FLOOR", 0.10))
     # Cosine e5 bị nén (0,73–0,92 theo GĐ0), nên quy về 0..1 bằng đoạn [emb_floor, emb_ceil] đo trên bộ ca thật.
     emb_floor: float = field(default_factory=lambda: _f("RELEVANCE_EMB_FLOOR", 0.82))
     emb_ceil: float = field(default_factory=lambda: _f("RELEVANCE_EMB_CEIL", 0.92))

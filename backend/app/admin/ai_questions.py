@@ -248,6 +248,17 @@ def skill_matches(q: dict[str, Any]) -> bool:
     return q["skill_id"].startswith(SKILL_FAMILY.get(family, ()))
 
 
+# ADR-043: câu về nhịp/phách ("6/8 có mấy phách?") mà AI vẫn gắn phần kiểm quãng C–C → Engine tự viết lời giải "P1" sai chủ đề.
+_METER_TOPIC = re.compile(r"\b\d{1,2}\s*/\s*\d{1,2}\b|nhịp\s+(?:đơn|kép|ghép|phức|hỗn hợp)|ô\s+nhịp|phách|time\s+signature|"
+                          r"chỉ\s+số\s+nhịp|meter|beat", re.IGNORECASE)
+_INTERVAL_TOPIC = re.compile(r"quãng|interval|nửa\s+cung|semitone|cung\s+nguyên|third|fifth|octave|bát\s+độ", re.IGNORECASE)
+
+
+def off_topic_check(check: dict[str, str], prompt: str) -> bool:
+    """Đề về nhịp/phách và không nhắc quãng, mà phần kiểm là quãng → phần kiểm lạc đề, bỏ để câu chuyển sang người duyệt."""
+    return check["type"] == "interval" and bool(_METER_TOPIC.search(prompt)) and not _INTERVAL_TOPIC.search(prompt)
+
+
 EXPLANATION_NOTE = "Câu chưa có lời giải: viết lời giải (vì sao đáp án đúng) rồi mới duyệt."
 
 # Đề hỏi quãng kép (lớn hơn quãng tám): "quãng kép", "quãng 9".."quãng 15", "quãng chín/mười...", "compound".
@@ -303,6 +314,9 @@ def normalize_question(item: Any, skills: set[str], clamp: Callable[[Any], int],
         return None, f"“{short}”: kỹ năng “{skill}” không có trong hệ thống"
     check = clean_check(item.get("check"))
     review_notes: list[str] = []
+    if check is not None and off_topic_check(check, prompt):
+        review_notes.append(f"Đề về nhịp/phách nhưng AI gắn phần kiểm quãng ({_check_text(check)}): đã bỏ phần kiểm, người duyệt tự đối chiếu.")
+        check = None
     compound = compound_check(check, prompt) if check is not None else None
     if compound is not None:
         review_notes.append(f"Đề hỏi quãng kép: Engine tính theo {compound['lower']}–{compound['upper']} = "
