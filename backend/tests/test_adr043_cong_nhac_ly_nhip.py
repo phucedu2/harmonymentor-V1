@@ -45,6 +45,11 @@ def test_dai_so_diem_cao_nho_nhung_van_chi_cho_duyet():
     assert "từ vựng" in res.reason_vi
 
 
+def test_dai_so_diem_vua_phai_van_ghi_ly_do_tu_vung():
+    res = evaluate(_ex(ALGEBRA), _Fixed(0.5, 0.0), RelevanceConfig())
+    assert res.status == PENDING and "từ vựng" in res.reason_vi
+
+
 def test_tai_lieu_nhac_ly_that_van_duoc_nhan():
     res = evaluate(_ex(ALGEBRA), _Fixed(0.9, 0.7), RelevanceConfig())
     assert res.status == ACCEPTED

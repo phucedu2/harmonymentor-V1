@@ -105,9 +105,9 @@ def evaluate(ex: Extracted, scorer: RelevanceScorer | None = None, cfg: Relevanc
         lex = emb = None
         dropped_chunks, dropped_pages = 0, []
     status = decide(score, cfg)
-    if status == ACCEPTED and not ex.music_native and lex_mean < cfg.lexicon_floor:
+    if status in (ACCEPTED, PENDING) and not ex.music_native and lex_mean < cfg.lexicon_floor:
         status = PENDING      # điểm gộp cao nhờ nhúng nhưng gần như không có từ nhạc lý: để người duyệt quyết (ADR-043)
-        notes.append(f"Điểm từ vựng nhạc lý quá thấp ({round(lex_mean * 100)}/100, sàn {round(cfg.lexicon_floor * 100)}) nên chuyển sang chờ duyệt.")
+        notes.append(f"Điểm từ vựng nhạc lý quá thấp ({round(lex_mean * 100)}/100, sàn {round(cfg.lexicon_floor * 100)}) nên cần người duyệt kỹ.")
     if status != REJECTED and not ex.music_native:
         # Chỉ phần liên quan nhạc lý được giữ lại cho bộ sinh bài; đoạn lạc đề (ví dụ công thức nấu ăn) bị bỏ.
         for i, cs in scored.items():
