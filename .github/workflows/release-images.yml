@@ -4,6 +4,11 @@
 name: Release images
 
 on:
+  # A push to the submission branch that touches this file also starts a run (GitHub only lists
+  # manual runs for workflows that exist on the default branch, and this one lives on docs-nop-0212).
+  push:
+    branches: [docs-nop-0212]
+    paths: [.github/workflows/release-images.yml]
   workflow_dispatch:
     inputs:
       source_ref:
@@ -38,7 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.source_ref }}
+          ref: ${{ inputs.source_ref || 'b5a31b5' }}
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -50,11 +55,11 @@ jobs:
           context: ${{ matrix.context }}
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ env.OWNER }}/${{ matrix.name }}:${{ inputs.version }}
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/${{ matrix.name }}:${{ inputs.version || '1.0.0' }}
             ${{ env.REGISTRY }}/${{ env.OWNER }}/${{ matrix.name }}:latest
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.version=${{ inputs.version }}
-            org.opencontainers.image.revision=${{ inputs.source_ref }}
+            org.opencontainers.image.version=${{ inputs.version || '1.0.0' }}
+            org.opencontainers.image.revision=${{ inputs.source_ref || 'b5a31b5' }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}

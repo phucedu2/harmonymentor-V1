@@ -1,5 +1,5 @@
 # Runs HarmonyMentor from the prebuilt images (no build needed).
-#   cp .env.release.example .env     (then set DB_PASSWORD and JWT_SECRET)
+#   cp release.env.example .env     (then set DB_PASSWORD and JWT_SECRET)
 #   docker compose -f docker-compose.release.yml up -d
 # Open http://localhost:5173 . Optional: restore the demo database, see the Installation Guide.
 name: harmonymentor
