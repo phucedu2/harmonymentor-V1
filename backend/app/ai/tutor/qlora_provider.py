@@ -262,7 +262,7 @@ class LocalQLoRAProvider:
         snapshot_root: str,
         base_model: str = DEFAULT_BASE_MODEL,
         revision: str = DEFAULT_MODEL_REVISION,
-        wsl_python: str = "/home/thang/hm-qlora-resolve-guj5dVKF/venv/bin/python",
+        wsl_python: str = "",
         max_seq: int = DEFAULT_MAX_SEQ,
         constrained: bool = False,
         timeout_s: float = 60.0,
@@ -273,7 +273,7 @@ class LocalQLoRAProvider:
         self._snapshot_root = snapshot_root
         self._base_model = base_model
         self._revision = revision
-        self._wsl_python = wsl_python
+        self._wsl_python = wsl_python  # chỉ dùng trên Windows (chạy qua WSL); đặt LOCAL_QLORA_WSL_PYTHON trong .env
         self._max_seq = max_seq
         self._timeout_s = timeout_s
         self._backend: _InProcessBackend | _WSLWorkerBackend | None = None
@@ -285,6 +285,8 @@ class LocalQLoRAProvider:
                 if self._backend is None:
                     repo_root = Path(__file__).resolve().parents[4]
                     if os.name == "nt":
+                        if not self._wsl_python:
+                            raise RuntimeError("Chạy QLoRA trên Windows cần LOCAL_QLORA_WSL_PYTHON (đường dẫn python trong WSL) trong .env")
                         self._backend = _WSLWorkerBackend(
                             wsl_python=self._wsl_python,
                             repo_root=repo_root,

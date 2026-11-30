@@ -98,7 +98,7 @@ class Settings:
     tutor_llm_provider: str = os.getenv("TUTOR_LLM_PROVIDER", "gemini")
     local_qlora_adapter_dir: str = os.getenv("LOCAL_QLORA_ADAPTER_DIR", "")
     local_qlora_snapshot_root: str = os.getenv("LOCAL_QLORA_SNAPSHOT_ROOT", "")
-    local_qlora_wsl_python: str = os.getenv("LOCAL_QLORA_WSL_PYTHON", "/home/thang/hm-qlora-resolve-guj5dVKF/venv/bin/python")
+    local_qlora_wsl_python: str = os.getenv("LOCAL_QLORA_WSL_PYTHON", "")
     tutor_vector_backend: str = os.getenv("TUTOR_VECTOR_BACKEND", "memory")
     qdrant_local_path: str = os.getenv("QDRANT_LOCAL_PATH", "")
     qdrant_url: str = os.getenv("QDRANT_URL", "")

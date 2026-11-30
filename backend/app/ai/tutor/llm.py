@@ -222,7 +222,7 @@ def get_provider(cfg, *, authoring: bool = False) -> LLMProvider | None:
         return LocalQLoRAProvider(
             adapter_dir=cfg.local_qlora_adapter_dir,
             snapshot_root=cfg.local_qlora_snapshot_root,
-            wsl_python=getattr(cfg, "local_qlora_wsl_python", "/home/thang/hm-qlora-resolve-guj5dVKF/venv/bin/python"),
+            wsl_python=getattr(cfg, "local_qlora_wsl_python", ""),
             timeout_s=cfg.ai_timeout_seconds,
         )
     if not cfg.gemini_api_key:

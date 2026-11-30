@@ -14,7 +14,7 @@ Thắng thêm bộ khởi đầu huấn luyện (`data/hm_training/`, `scripts/a
 - Ai đã duyệt 54 câu và ngày duyệt; nguồn, bản quyền từng câu (`source_manifest`): `[Thắng điền]`.
 - Kết quả đo thật trên 14 dev / 2 test: lệnh, ngày chạy, máy/GPU, số liệu so với Gemini: `[Thắng điền]`. Chưa có số thì ghi "chưa đo".
 - Giữ hay bỏ `data/hm_training/step13-smoke-prepared`, `step14-isolated-smoke-prepared`: tài liệu của Thắng tự ghi không đưa dữ liệu huấn luyện đã chuẩn bị vào Git. `[Thắng chọn]`
-- Bỏ đường dẫn máy riêng `/home/thang/...` khỏi mặc định `LOCAL_QLORA_WSL_PYTHON` (`config.py`, `llm.py`, `qlora_provider.py`). `[Thắng sửa và thử lại]`
+- Đã bỏ đường dẫn máy riêng `/home/thang/...` khỏi mặc định `LOCAL_QLORA_WSL_PYTHON` (30/11, Claude): mặc định rỗng, chạy QLoRA trên Windows mà thiếu biến này sẽ báo lỗi rõ ràng. `[Thắng đặt biến trong .env và thử lại provider local_qlora]`
 
 ## Hệ quả và rủi ro đã biết
 - `requirements-train.txt`, `requirements-rag.txt` chưa pin phiên bản và không vào Docker.
