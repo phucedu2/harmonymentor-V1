@@ -136,7 +136,7 @@
   "ok": true,
   "actual": "Lần thứ 6 sau 5 lần sai: Đăng nhập | Chào mừng bạn quay lại. | ✗ | Bạn đã nhập sai quá 5 lần. Hãy thử lại sau khoảng 15 phút. | Email | Mật khẩu | Đăng nhập | Chưa có tài khoản? Đăng ký",
   "at": "2026-11-17T12:28:27.574Z",
-  "note": "Kịch bản ban đầu dò chữ \"quá nhiều lần\"; app hiện \"sai quá 5 lần\", đúng kỳ vọng. Đã sửa điều kiện dò trong journey.js."
+  "note": "The first script searched for the words \"quá nhiều lần\"; the app shows \"sai quá 5 lần\", which matches the expected result. The check condition in journey.js was fixed."
  },
  {
   "id": "TC-25",

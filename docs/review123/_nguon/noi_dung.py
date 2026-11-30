@@ -312,7 +312,7 @@ HW_INTRO = ("Exact versions come from backend/requirements.txt (pip freeze in th
 HW = [
     [("Developer / demo PC", "Máy phát triển / demo"), ("64-bit CPU with 4 cores, 8 GB RAM (16 GB recommended with Docker), "
       "15 GB free disk, Windows 10/11, macOS or Linux", "CPU 64-bit 4 nhân, RAM 8 GB (khuyên 16 GB khi dùng Docker), trống 15 GB, Windows 10/11, macOS hoặc Linux"),
-     ("Team recommendation; e5 model 470 MB + images", "Khuyến nghị của nhóm; mô hình e5 470 MB + image")],
+     ("Team recommendation; released images: API 2.99 GB, web 128 MB unpacked (903.96 MB and 45.14 MB as .tar.gz)", "Khuyến nghị của nhóm; mô hình e5 470 MB + image")],
     [("Run used for this document", "Máy chạy để viết tài liệu"), ("Cloud Linux container, 4 vCPU, 15 GB RAM, Docker 29.9.3, Compose v5.7.1",
       "Container Linux trên cloud, 4 vCPU, RAM 15 GB, Docker 29.9.3, Compose v5.7.1"), ("Measured 30/11/2026", "Đo ngày 30/11/2026")],
     [("Client", "Máy người dùng"), ("Chrome or Edge desktop; learning page works at 390 px width; speakers for audio",
@@ -321,13 +321,13 @@ HW = [
       "Chỉ cần Internet cho Gemini khi AI_ENABLED = true; vòng học chạy không cần AI"), ("Rule 3, CLAUDE.md", "Nguyên tắc 3")],
 ]
 SW = [
-    [("Backend runtime", "Môi trường backend"), ("Python 3.11 (image python:3.11-slim), FastAPI 0.163.1, Uvicorn, SQLAlchemy 2.1.9, "
-      "Alembic 1.20.1, psycopg 3.3.9, Pydantic 2.14.3", "Python 3.11 (image python:3.11-slim), FastAPI 0.163.1, Uvicorn, SQLAlchemy 2.1.9, Alembic 1.20.1, psycopg 3.3.9, Pydantic 2.14.3"),
-     "Dockerfile, pip freeze"],
-    [("Security", "Bảo mật"), ("bcrypt 5.0.0, PyJWT 2.15.1, redis-py 8.1.0", "bcrypt 5.0.0, PyJWT 2.15.1, redis-py 8.1.0"), "pip freeze"],
+    [("Backend runtime", "Môi trường backend"), ("Python 3.11 (image python:3.11-slim, Python 3.11.18), FastAPI 0.165.0, Uvicorn, SQLAlchemy 2.1.9, "
+      "Alembic 1.20.1, psycopg 3.3.9, Pydantic 2.14.4", "Python 3.11 (image python:3.11-slim, Python 3.11.18), FastAPI 0.165.0, Uvicorn, SQLAlchemy 2.1.9, Alembic 1.20.1, psycopg 3.3.9, Pydantic 2.14.4"),
+     "Dockerfile; pip freeze inside the released API image (workflow Release images, 30/11/2026)"],
+    [("Security", "Bảo mật"), ("bcrypt 5.0.0, PyJWT 2.15.1, redis-py 8.2.0", "bcrypt 5.0.0, PyJWT 2.15.1, redis-py 8.2.0"), "pip freeze (released API image, 30/11/2026)"],
     [("AI / NLP", "AI / NLP"), ("numpy 2.4.6, scikit-learn 1.9.1, onnxruntime 1.32.0, tokenizers 0.23.3 (local e5-small), "
-      "google-genai 3.4.0, qdrant-client 1.12.2, pypdf 7.1.0, python-docx 1.2.0", "numpy 2.4.6, scikit-learn 1.9.1, onnxruntime 1.32.0, tokenizers 0.23.3 (e5-small cục bộ), google-genai 3.4.0, qdrant-client 1.12.2, pypdf 7.1.0, python-docx 1.2.0"), "pip freeze"],
-    [("Music", "Âm nhạc"), ("Own Music Engine (pure Python); music21 10.5.2 used in tests / tools", "Music Engine tự viết (Python thuần); music21 10.5.2 dùng trong test / công cụ"), "backend/app/music_engine/"],
+      "google-genai 3.6.1, qdrant-client 1.12.2, pypdf 7.2.0, python-docx 1.2.0", "numpy 2.4.6, scikit-learn 1.9.1, onnxruntime 1.32.0, tokenizers 0.23.3 (e5-small cục bộ), google-genai 3.6.1, qdrant-client 1.12.2, pypdf 7.2.0, python-docx 1.2.0"), "pip freeze (released API image, 30/11/2026)"],
+    [("Music", "Âm nhạc"), ("Own Music Engine (pure Python); music21 10.5.2 used in tests / tools; Tesseract 5.5.0 for OCR inside the API image", "Music Engine tự viết (Python thuần); music21 10.5.2 dùng trong test / công cụ; OCR: Tesseract 5.5.0 trong image"), "backend/app/music_engine/"],
     [("Frontend", "Giao diện"), ("Node 22, React 18.3.1, react-router 7.18.4, @tanstack/react-query 5.104.4, Vite 6.0.7, "
       "TypeScript 5.6.3, Tailwind CSS 4.3.3, Tone.js 15.1.22, VexFlow 5.0.0, GSAP 3.13.0, Lenis 1.3.4", "Node 22, React 18.3.1, react-router 7.18.4, @tanstack/react-query 5.104.4, Vite 6.0.7, TypeScript 5.6.3, Tailwind CSS 4.3.3, Tone.js 15.1.22, VexFlow 5.0.0, GSAP 3.13.0, Lenis 1.3.4"),
      "frontend/package.json"],
@@ -682,7 +682,8 @@ AUTO_TESTS = [
     [("Frontend build", "Build giao diện"), "npm run build", "1 build", "OK", "0", "–", "5.69 s", "30/11/2026"],
 ]
 AUTO_NOTES = [
-    ("The 3 skipped backend tests need services that this container does not provide (for example QDRANT_TEST_URL); GitHub "
+    ("The 3 skipped backend tests need things this container does not have: two need the e5-small model download "
+     "(python -m app.ai.local_embedder download) and one needs a real Qdrant (QDRANT_TEST_URL); GitHub "
      "Actions provides them and runs them. The 45 deselected tests are the 27 PostgreSQL tests (run in the next row) and 18 "
      "live tests that call Gemini and are not run without a key.",
      "3 test backend bị bỏ qua cần dịch vụ mà container này không có (ví dụ QDRANT_TEST_URL); GitHub Actions có sẵn và chạy "
@@ -876,6 +877,8 @@ SOURCES = [
     ["Frontend unit tests", "327 passed in 22 files, 3.24 s", "cd frontend && npm test", "30/11/2026"],
     ["End-to-end tests (real back end)", "12 passed, 53.3 s", "cd frontend && npm run build && npx playwright test -c playwright.live.config.ts --trace off", "30/11/2026"],
     ["Manual test cases", "27 of 27 passed", "node kiem_thu/journey.js on the Docker build of commit 1ab6a15 (run by Claude on behalf of the team); not repeated for b5a31b5", "17/11/2026"],
+    ["Python and package versions in the API image", "Python 3.11.18, FastAPI 0.165.0, SQLAlchemy 2.1.9, Alembic head c3d4e5f6a7b9", "docker run --rm --entrypoint pip ghcr.io/phucedu2/harmonymentor-api:1.0.0 freeze (workflow job smoke, file VERSIONS.txt)", "30/11/2026"],
+    ["Image sizes", "API 2.99 GB, web 128 MB; .tar.gz 903,959,722 and 45,136,717 bytes", "docker images and ls -l in the same job; SHA-256 in SHA256SUMS.txt of the artifact", "30/11/2026"],
     ["Release images", "see Installation Guide", "GitHub Actions workflow Release images, jobs push and smoke (anonymous pull, restore SQL, login with 3 demo accounts)", "30/11/2026"],
     ["Pull requests listed in the Task Sheet", "#1–#89", "git log origin/phuc-music --merges", "30/11/2026"],
     ["Gemini default models", "gemini-3.5-flash-lite, gemini-3.6-flash, gemini-embedding-001", ".env.example", "30/11/2026"],
