@@ -63,3 +63,58 @@ jobs:
             org.opencontainers.image.revision=${{ inputs.source_ref || 'b5a31b525f5e2d5caea60a5c001716a5323b00db' }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  # Proves the "run from registry" path on a clean runner: pull both public images, start the release compose,
+  # restore the demo database, log in with the demo accounts, then export the offline .tar.gz files with checksums.
+  smoke:
+    needs: push
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack from the registry images (anonymous pull, no login)
+        run: |
+          VERSION="${{ inputs.version || '1.0.0' }}"
+          docker logout ghcr.io || true
+          cat > .env <<EOF
+          DB_PASSWORD=$(python3 -c "import secrets; print(secrets.token_hex(12))")
+          JWT_SECRET=$(python3 -c "import secrets; print(secrets.token_hex(24))")
+          AI_ENABLED=false
+          EOF
+          sed -i 's/^ *//' .env
+          export HM_VERSION="$VERSION"
+          docker compose -f docker-compose.release.yml pull api web
+          docker compose -f docker-compose.release.yml up -d
+          for i in $(seq 1 60); do
+            curl -fs http://127.0.0.1:5173/health && break || sleep 5
+          done
+          curl -fs http://127.0.0.1:5173/health
+      - name: Restore the demo database and restart the api
+        run: |
+          docker compose -f docker-compose.release.yml exec -T db psql -U harmony -d harmony -v ON_ERROR_STOP=1 -q < docs/nop-0212/HarmonyMentor_demo.sql
+          docker compose -f docker-compose.release.yml restart api
+          for i in $(seq 1 40); do curl -fs http://127.0.0.1:5173/health && break || sleep 3; done
+          docker compose -f docker-compose.release.yml exec -T db psql -U harmony -d harmony -Atc \
+            "select 'users='||count(*) from users union all select 'lessons='||count(*) from lessons union all select 'attempts='||count(*) from attempts"
+      - name: Log in with the three demo accounts through the web port
+        run: |
+          for e in admin.demo learner.new learner.demo; do
+            code=$(curl -s -o /tmp/login.json -w '%{http_code}' -H 'Content-Type: application/json' \
+              -d "{\"email\":\"$e@harmonymentor.dev\",\"password\":\"Demo-Harmony-2026\"}" http://127.0.0.1:5173/api/v1/auth/login)
+            echo "$e login -> HTTP $code"; test "$code" = 200
+          done
+          curl -fs http://127.0.0.1:5173/api/v1/lessons | python3 -c "import json,sys; print('lessons visible:', len(json.load(sys.stdin)))"
+      - name: Export offline image files (docker save | gzip) with SHA-256
+        run: |
+          VERSION="${{ inputs.version || '1.0.0' }}"
+          mkdir out
+          for n in harmonymentor-api harmonymentor-web; do
+            docker save ghcr.io/phucedu2/$n:$VERSION | gzip -9 > out/$n-$VERSION.tar.gz
+          done
+          (cd out && sha256sum *.tar.gz | tee SHA256SUMS.txt && ls -l)
+          docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep harmonymentor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harmonymentor-images-offline
+          path: out/
+          retention-days: 14
