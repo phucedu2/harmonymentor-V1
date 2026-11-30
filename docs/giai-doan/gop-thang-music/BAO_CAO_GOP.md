@@ -40,3 +40,8 @@ Nhánh `gop-thang-vao-phuc` = `origin/phuc-music` + `origin/thang-music` (điể
 ## Đưa vào cùng
 
 Dữ liệu và script huấn luyện QLoRA (`data/hm_training`, `scripts/ai/hm_training`, `requirements-train.txt`), thí điểm Qdrant, FAQ-09, provider `local_qlora` giữ nguyên như Thắng viết, mặc định tắt. Không có trọng số mô hình trong git.
+
+## Cập nhật 30/11/2026
+
+- Chỉ mục embedding đã nhúng lại (commit 4fe062a, 2 đoạn L07-B03 và L08, 1 lượt Gemini): `test_ai_gd3_knowledge` 13/13.
+- `tests/test_tutor_isolated_api_safety.py` (Thắng) chỉ chạy khi đặt biến riêng nên CI thấy "1 skip" và từ chối; chạy thật thì nó đã lỗi ngay trên nhánh thang-music (giả lập `ts.decide` không còn tác dụng, kỳ vọng gọi AI 2 lần). Phúc chọn "Claude sửa theo ADR-044": bỏ cổng biến môi trường, viết lại kỳ vọng (0 lần gọi AI, "chưa có nội dung đã duyệt", `fallback_reason=not_approved`). Việc sửa lộ ra lỗ hổng thật: câu hỏi nói rõ về bài học ("Bài học của mình nói gì về fugue?") bị coi là lạc đề rồi để AI tự nói "Bài học chưa có nội dung…". Nay node `off_topic` không gọi AI cho loại câu này và Guard không chặn sớm câu hỏi về bài học/giáo trình.

@@ -1,7 +1,5 @@
-"""Synthetic HTTP regression; only runs against an explicitly named SQLite test file."""
+"""Hồi quy HTTP tổng hợp cho luồng B (ADR-044): câu hỏi về bài học mà kho không có đoạn nào thì không gọi AI."""
 import json
-import os
-from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -11,12 +9,6 @@ from fastapi.testclient import TestClient
 
 @pytest.fixture
 def isolated_client(monkeypatch):
-    expected = os.environ.get("HM_ISOLATED_TEST_DB", "")
-    url = os.environ.get("DATABASE_URL", "")
-    if not expected or not Path(expected).name.startswith("hm_tutor_isolated_"):
-        pytest.skip("Requires explicitly isolated synthetic SQLite database")
-    if url != "sqlite:///" + expected.replace("\\", "/"):
-        pytest.fail("Refusing to use a non-isolated database")
     from app.api import ai_tutor
     from app.db.models import User
     from app.db.session import SessionLocal
@@ -44,7 +36,8 @@ def isolated_client(monkeypatch):
     app.dependency_overrides.clear()
 
 
-def test_fake_model_unsupported_lesson_claim_falls_back(isolated_client):
+def test_cau_hoi_bai_hoc_khong_co_doan_nao_khong_goi_ai_va_noi_ro_chua_duyet(isolated_client):
+    """ADR-044: kho không có đoạn bài cho câu hỏi này, nên AI không được dựng câu trả lời "về bài học"."""
     from app.ai.tutor.llm import FakeProvider
     client, headers, app, ai_tutor = isolated_client
     response = json.dumps({"reply": "Bài học chưa có nội dung về fugue.", "citations": [],
@@ -56,7 +49,7 @@ def test_fake_model_unsupported_lesson_claim_falls_back(isolated_client):
                          json={"message": "Bài học của mình nói gì về fugue?"})
     assert result.status_code == 200, result.text
     data = result.json()
-    assert len(provider.calls) == 2
-    assert "Bài học chưa có nội dung về fugue" not in data["reply"]
+    assert provider.calls == []
+    assert "chưa có nội dung đã duyệt" in data["reply"]
     assert data["citations"] == []
-    assert data["fallback_reason"] == "lesson_ungrounded"
+    assert data["fallback_reason"] == "not_approved"

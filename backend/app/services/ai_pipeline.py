@@ -22,6 +22,7 @@ from ..ai.pipeline.core import Ctx, Node, Pipeline
 from ..ai.tutor import fallback as fb
 from ..ai.tutor import prompt as pr
 from ..ai.tutor import supplemental
+from ..ai.tutor.semantic_checks import asks_lesson
 from ..ai.tutor.context import clean_context, prompt_context
 from ..ai.tutor.chunker import Chunk, lesson_titles, split_sentences
 from ..ai.tutor.engine_query import engine_answer
@@ -104,7 +105,8 @@ class Guard(Node):
         ctx.set(label=label, eng=eng)
         th = _th(ctx.embedder)
         if (label.label == "ngoai_pham_vi" and label.confidence >= th["oos_conf"] and not eng.facts
-                and not broad_music(q) and not ts.is_study_advice(q)):
+                and not broad_music(q) and not ts.is_study_advice(q) and not asks_lesson(q)):
+            # Câu hỏi nói rõ về bài học/giáo trình thì thuộc phạm vi (ADR-044): để bộ định tuyến quyết, không chặn sớm.
             ctx.set(flow="C", dec=None, facts=[])
             ctx.meta["router"] = {"flow": "C", "kind": "refuse", "reason": "guard_label_out_of_scope",
                                   "label": {"label": label.label, "confidence": label.confidence}}
@@ -369,6 +371,9 @@ class OffTopic(Node):
 
     def run(self, ctx: Ctx) -> None:
         pc, provider, q = ctx.pcfg, ctx.provider, ctx.question
+        if asks_lesson(q):
+            # Hỏi về nội dung bài học mà kho không có đoạn nào: AI không được tự nói "bài học chưa có/có..." (ADR-044).
+            return _done(ctx, ts._b_not_approved(ctx.dec, ctx.titles, q) if ctx.dec is not None else self._refusal())
         if (pc.offtopic_mode != "brief" or provider is None or blocked(q)
                 or ts.global_budget_spent(ctx.db, ctx.now)
                 or ts._llm_rows_today(ctx.db, ctx.now, ctx.user.id) >= ts.settings.ai_daily_quota):
