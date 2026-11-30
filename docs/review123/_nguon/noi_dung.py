@@ -6,7 +6,7 @@ BAO_CAO_BAN_GIAO.md mục 3. Chỗ SRS khác code thì viết theo code (danh s�
 
 from __future__ import annotations
 
-COMMIT = "1ab6a15"
+COMMIT = "b5a31b5"
 EFF = {"R01": "20/10/2026", "R02": "03/11/2026", "R03": "17/11/2026"}
 
 GROUPS_FOR_DOC = [
@@ -14,12 +14,12 @@ GROUPS_FOR_DOC = [
         "skills", "skill_prerequisites", "lessons", "lesson_blocks", "source_works", "lesson_sources",
         "exercises", "exercise_versions", "review_items"]),
     ("learning_activity", "Accounts and learning activity", "Tài khoản và hoạt động học", [
-        "users", "refresh_tokens", "attempts", "attempt_errors", "lesson_progress", "review_states",
+        "users", "refresh_tokens", "password_reset_tokens", "email_verification_tokens", "attempts", "attempt_errors", "lesson_progress", "review_states",
         "review_attempts", "practice_attempts", "mastery_states", "mastery_events", "placement_results"]),
     ("ai", "AI Tutor and recommendation", "AI Tutor và gợi ý", [
         "recommendation_logs", "chat_sessions", "chat_messages", "chat_feedback"]),
     ("lab", "Harmony Lab", "Harmony Lab", ["composition_projects", "chord_events", "drum_events"]),
-    ("admin", "Administration", "Quản trị", ["content_revisions", "admin_audit_log", "source_documents", "ai_lesson_drafts"]),
+    ("admin", "Administration", "Quản trị", ["content_revisions", "admin_audit_log", "source_documents", "ai_lesson_drafts", "ai_summary_jobs", "app_settings", "media_files"]),
 ]
 
 # ------------------------------------------------------------------------------------------------ front matter
@@ -62,14 +62,14 @@ SYNOPSIS = [
      "cả vòng học vẫn chạy bằng câu trả lời theo luật. Harmony Lab cho người học dựng vòng hợp âm 4–8 ô nhịp và chơi "
      "theo bản đệm 9 phong cách."),
     ("The system is built with React 18 + TypeScript (Vite) on the front end, FastAPI + SQLAlchemy 2 on the back end, "
-     "PostgreSQL 16 (31 tables, Alembic migrations), Redis for the login limiter, Qdrant for lesson-chunk vectors and "
-     "Google Gemini as the optional external AI service. Docker Compose starts all five services with one command. "
-     "This document describes the system as it is in the code (branch phuc-music, commit 1ab6a15); items of the SRS "
+     "PostgreSQL 16 (36 tables, Alembic migrations), Redis for the login limiter, Qdrant for lesson-chunk vectors and "
+     "Google Gemini as the optional external AI service. Docker Compose starts all six services with one command. "
+     "This document describes the system as it is in the code (branch phuc-music, commit b5a31b5); items of the SRS "
      "that are not built yet are listed as future scope.",
-     "Hệ thống dùng React 18 + TypeScript (Vite) ở giao diện, FastAPI + SQLAlchemy 2 ở backend, PostgreSQL 16 (31 bảng, "
+     "Hệ thống dùng React 18 + TypeScript (Vite) ở giao diện, FastAPI + SQLAlchemy 2 ở backend, PostgreSQL 16 (36 bảng, "
      "migration Alembic), Redis cho bộ giới hạn đăng nhập, Qdrant cho vector đoạn bài học và Google Gemini là dịch vụ AI "
-     "bên ngoài, có thể tắt. Docker Compose khởi động cả 5 dịch vụ bằng một lệnh. Tài liệu mô tả hệ thống đúng như "
-     "trong code (nhánh phuc-music, commit 1ab6a15); phần SRS chưa làm được ghi ở hướng phát triển."),
+     "bên ngoài, có thể tắt. Docker Compose khởi động cả 6 dịch vụ bằng một lệnh. Tài liệu mô tả hệ thống đúng như "
+     "trong code (nhánh phuc-music, commit b5a31b5); phần SRS chưa làm được ghi ở hướng phát triển."),
 ]
 
 # ------------------------------------------------------------------------------------------------ Problem Definition
@@ -163,21 +163,23 @@ IMPACT = [
     ("For safe AI in education:", "the AI can only explain and suggest; facts are verified by deterministic code and the "
      "system keeps working without AI.", "Với AI an toàn trong giáo dục:", "AI chỉ giải thích và gợi ý; dữ kiện được code "
      "tất định kiểm và hệ thống vẫn chạy khi không có AI."),
-    ("For the team:", "the project practises all five Semester II subjects with real tests (1,448 backend tests, 282 "
+    ("For the team:", "the project practises all five Semester II subjects with real tests (1,700 backend tests, 327 "
      "frontend tests) and continuous integration on GitHub Actions.", "Với nhóm:", "đồ án luyện cả năm môn Học kỳ II "
-     "với kiểm thử thật (1.448 test backend, 282 test frontend) và CI trên GitHub Actions."),
+     "với kiểm thử thật (1.700 test backend, 327 test frontend) và CI trên GitHub Actions."),
 ]
 
-SCOPE_INTRO = ("Scope is written from the code on branch phuc-music, commit 1ab6a15 (17/11/2026).",
-               "Phạm vi viết theo code nhánh phuc-music, commit 1ab6a15 (17/11/2026).")
+SCOPE_INTRO = ("Scope is written from the code on branch phuc-music, commit b5a31b5 (30/11/2026).",
+               "Phạm vi viết theo code nhánh phuc-music, commit b5a31b5 (30/11/2026).")
 SCOPE_BUILT = [
-    [("Accounts: register, login with lock, refresh rotation, profile, goal, placement test (12 questions).",
-      "Tài khoản: đăng ký, đăng nhập có khóa, xoay refresh, hồ sơ, mục tiêu, kiểm tra đầu vào (12 câu)."),
+    [("Accounts: register, login with lock and 'remember me', refresh rotation, e-mail verification, forgot / reset / change "
+      "password through one-time e-mailed links (ADR-040), profile with avatar, goal, placement test (12 questions).",
+      "Tài khoản: đăng ký, đăng nhập có khóa và 'ghi nhớ đăng nhập', xoay refresh, xác minh email, quên / đặt lại / đổi mật khẩu "
+      "bằng liên kết gửi thư dùng một lần (ADR-040), hồ sơ có ảnh đại diện, mục tiêu, kiểm tra đầu vào (12 câu)."),
      "backend/app/auth/, services/placement_service.py"],
-    [("Curriculum: 9 visible lessons in modules M1–M5 (plus 3 drafts), 26 skills, 73 published question versions, "
-      "70 flashcards in the demo database.",
-      "Chương trình: 9 bài hiển thị trong module M1–M5 (thêm 3 bài nháp), 26 kỹ năng, 73 phiên bản câu hỏi đã phát "
-      "hành, 70 thẻ ôn trong CSDL demo."), "backend/app/content/, SQL count on the demo DB 17/11/2026"],
+    [("Curriculum: 12 lessons in modules M1–M5 (9 reviewed and visible, 3 drafts), 26 skills, 85 question versions, "
+      "115 lesson blocks and 70 flashcards in the demo database.",
+      "Chương trình: 12 bài trong module M1–M5 (9 bài đã duyệt hiển thị, 3 bài nháp), 26 kỹ năng, 85 phiên bản câu hỏi, "
+      "115 khối bài và 70 thẻ ôn trong CSDL demo."), "backend/app/content/, SQL count on the demo DB 30/11/2026"],
     [("Music Engine grading with error codes; piano, staff (VexFlow) and audio (Tone.js).",
       "Music Engine chấm và sinh mã lỗi; piano, khuông nhạc (VexFlow), âm thanh (Tone.js)."),
      "backend/app/music_engine/, frontend/src/components/learning/"],
@@ -193,9 +195,18 @@ SCOPE_BUILT = [
     [("Harmony Lab: 4–8 bar loops, 9 backing styles, song form, rule-based chord suggestions, save / open projects.",
       "Harmony Lab: vòng 4–8 ô nhịp, 9 phong cách đệm, chế độ bài hát, gợi ý hợp âm theo luật, lưu / mở dự án."),
      "backend/app/composition/ (ADR-010, 012, 013)"],
-    [("Admin: statistics, lesson text revisions, visibility, users, audit log, AI lesson drafts from uploaded documents.",
-      "Quản trị: thống kê, bản sửa chữ bài học, ẩn hiện, người dùng, nhật ký, AI soạn bài nháp từ tài liệu tải lên."),
-     "backend/app/admin/ (ADR-025 status: proposed)"],
+    [("Microphone note recognition for practice answers (pitch detection plus a small model, also with background music "
+      "playing; ADR-032, ADR-039), guitar tone options and piano-key practice.",
+      "Nhận nốt qua micro cho câu trả lời luyện tập (dò cao độ cộng mô hình nhỏ, kể cả khi có nhạc nền; ADR-032, ADR-039), "
+      "tùy chọn âm sắc guitar và luyện bấm phím piano."),
+     "frontend/src/components/, backend/app/music_engine/"],
+    [("Admin: statistics, lesson create / edit / soft delete / reorder, block and flashcard editing with history, question "
+      "templates and audio examples (stored in media_files), skills and sources, users, audit log, AI on/off switch, AI lesson "
+      "drafts from uploaded documents with a quality table (ADR-035 to ADR-043).",
+      "Quản trị: thống kê, tạo / sửa / xóa mềm / sắp xếp bài, sửa khối bài và thẻ ôn có lịch sử, mẫu câu hỏi và ví dụ âm "
+      "thanh (lưu ở media_files), kỹ năng và nguồn, người dùng, nhật ký, công tắc AI, AI soạn bài nháp từ tài liệu tải lên kèm "
+      "bảng chất lượng (ADR-035 đến ADR-043)."),
+     "backend/app/admin/"],
 ]
 FUTURE_INTRO = ("Items below appear in the SRS but are not built (or only partly built) in the code. They are not "
                 "claimed as features of this version.",
@@ -219,26 +230,24 @@ FUTURE = [
      ("Not in models.py: modules are a text column lessons.track; chunks live in Qdrant / JSON; "
       "/admin/content/import absent.",
       "Không có trong models.py: module là cột chữ lessons.track; đoạn bài học nằm ở Qdrant / JSON; không có /admin/content/import.")],
-    [("Microphone grading, ear training, mobile app, payments, public deployment",
-      "Chấm qua micro, luyện tai, ứng dụng di động, thanh toán, triển khai công khai"),
+    [("Ear training, native mobile app, payments, public deployment",
+      "Luyện tai, ứng dụng di động riêng, thanh toán, triển khai công khai"),
      ("Out of scope in the SRS; not built.", "Ngoài phạm vi trong SRS; chưa làm.")],
 ]
 SCOPE_NOTE = (
-    "Note on AI lesson drafts (ADR-025): the brief listed it as future scope, but the code already contains it "
-    "(source_documents, ai_lesson_drafts, admin tab 'AI soạn bài'). Following the rule 'write what the code does', it "
-    "is described as built. Its ADR status is still 'proposed', it has not been tried end-to-end with a real Gemini key "
-    "in this documentation run (AI was off), and every draft needs an admin click to publish.",
-    "Ghi chú về AI soạn bài nháp (ADR-025): đề bài xếp vào hướng phát triển, nhưng code đã có (source_documents, "
-    "ai_lesson_drafts, tab 'AI soạn bài'). Theo quy tắc 'viết theo code', tài liệu mô tả là đã làm. ADR vẫn ở trạng "
-    "thái 'đề xuất', lần chạy để viết tài liệu chưa thử với khóa Gemini thật (AI tắt), và bản nháp nào cũng cần Admin "
-    "bấm phát hành.")
+    "Note on AI features: the cloud run used to take the screenshots had no Gemini key (AI_ENABLED = false), so the AI Tutor "
+    "and AI drafting screens show the documented fallback mode. Screens with a real Gemini key are taken on the team's "
+    "machine and listed as an open item in the final checklist. Every AI draft needs an administrator's click to publish.",
+    "Ghi chú về tính năng AI: lần chạy cloud để chụp ảnh không có khóa Gemini (AI_ENABLED = false), nên màn hình AI Tutor và "
+    "AI soạn bài ở chế độ dự phòng đã thiết kế. Ảnh có khóa Gemini thật chụp trên máy nhóm và ghi là việc còn mở trong "
+    "danh sách kiểm cuối. Bản nháp AI nào cũng cần Admin bấm phát hành.")
 
 # ------------------------------------------------------------------------------------------------ CRS
 CRS_INTRO = ("This section states what the customer (learners, admins and the faculty) needs and how each need is "
-             "accepted. Inputs, processes and outputs are taken from the real endpoints (85 routes under /api/v1, "
+             "accepted. Inputs, processes and outputs are taken from the real endpoints (144 routes under /api/v1, "
              "file _nguon/du_lieu/endpoints.txt).",
              "Mục này nêu khách hàng (người học, quản trị viên, giảng viên) cần gì và nghiệm thu thế nào. Đầu vào, xử lý, "
-             "đầu ra lấy theo endpoint thật (85 route dưới /api/v1, file _nguon/du_lieu/endpoints.txt).")
+             "đầu ra lấy theo endpoint thật (144 route dưới /api/v1, file _nguon/du_lieu/endpoints.txt).")
 
 IPO = [
     (("Guest", "Khách"), [
@@ -251,6 +260,10 @@ IPO = [
           "POST /auth/login: bộ giới hạn (5 lần sai / 15 phút theo IP + email), kiểm bcrypt"),
          ("Tokens, or 401 INVALID_CREDENTIALS, or 429 LOGIN_LOCKED with Retry-After",
           "Token, hoặc 401 INVALID_CREDENTIALS, hoặc 429 LOGIN_LOCKED kèm Retry-After")],
+        [("E-mail address", "Địa chỉ email"),
+         ("POST /auth/forgot-password: always the same answer; if the account exists, e-mail a one-time link (hash stored, expires); POST /auth/reset-password sets the new password and ends old sessions",
+          "POST /auth/forgot-password: luôn trả cùng một câu; nếu có tài khoản thì gửi liên kết dùng một lần (lưu băm, có hạn); POST /auth/reset-password đặt mật khẩu mới và kết thúc phiên cũ"),
+         ("Neutral message (no account leak); new password works, old refresh cookies are rejected", "Thông báo trung tính (không lộ tài khoản); mật khẩu mới dùng được, cookie refresh cũ bị từ chối")],
     ]),
     (("Learner", "Người học"), [
         [("12 placement answers", "12 câu trả lời đầu vào"), ("Grade with the Music Engine; set mastery 0.65 for correct skills",
@@ -274,6 +287,10 @@ IPO = [
     (("Admin", "Quản trị viên"), [
         [("Block text edits, publish / hide", "Sửa chữ khối, phát hành / ẩn"), ("Save content_revisions draft; publish on click; write audit log",
           "Lưu bản nháp content_revisions; phát hành khi bấm; ghi nhật ký"), ("Updated lesson for learners", "Bài cập nhật cho người học")],
+        [("New lesson, block, flashcard, question template, audio example", "Bài mới, khối, thẻ ôn, mẫu câu hỏi, ví dụ âm thanh"),
+         ("POST /admin/lessons, .../blocks, .../cards, .../exercise-templates, .../examples/audio: validate with the Music Engine, store, soft delete instead of removing; audit log",
+          "POST /admin/lessons, .../blocks, .../cards, .../exercise-templates, .../examples/audio: kiểm bằng Music Engine, lưu, xóa mềm thay vì xóa hẳn; ghi nhật ký"),
+         ("Content visible to learners after publishing; question versions already published stay unchanged", "Nội dung hiện cho người học sau khi phát hành; phiên bản câu hỏi đã phát hành không đổi")],
         [("Lock / unlock user", "Khóa / mở khóa người dùng"), ("Set users.is_active; audit log", "Đặt users.is_active; ghi nhật ký"),
          ("User list with status", "Danh sách người dùng kèm trạng thái")],
         [("PDF / DOCX / text + source + consent", "PDF / DOCX / văn bản + nguồn + đồng ý"),
@@ -289,15 +306,15 @@ IPO = [
 ]
 
 HW_INTRO = ("Exact versions come from backend/requirements.txt (pip freeze in the API image), frontend/package.json, "
-            "Dockerfiles and docker-compose.yml at commit 1ab6a15.",
+            "Dockerfiles and docker-compose.yml at commit b5a31b5.",
             "Phiên bản lấy từ backend/requirements.txt (pip freeze trong image API), frontend/package.json, Dockerfile và "
-            "docker-compose.yml ở commit 1ab6a15.")
+            "docker-compose.yml ở commit b5a31b5.")
 HW = [
     [("Developer / demo PC", "Máy phát triển / demo"), ("64-bit CPU with 4 cores, 8 GB RAM (16 GB recommended with Docker), "
       "15 GB free disk, Windows 10/11, macOS or Linux", "CPU 64-bit 4 nhân, RAM 8 GB (khuyên 16 GB khi dùng Docker), trống 15 GB, Windows 10/11, macOS hoặc Linux"),
      ("Team recommendation; e5 model 470 MB + images", "Khuyến nghị của nhóm; mô hình e5 470 MB + image")],
-    [("Run used for this document", "Máy chạy để viết tài liệu"), ("Cloud Linux container, 4 vCPU, 15 GB RAM, Docker 29.9.2, Compose v5.6.1",
-      "Container Linux trên cloud, 4 vCPU, RAM 15 GB, Docker 29.9.2, Compose v5.6.1"), ("Measured 17/11/2026", "Đo ngày 17/11/2026")],
+    [("Run used for this document", "Máy chạy để viết tài liệu"), ("Cloud Linux container, 4 vCPU, 15 GB RAM, Docker 29.9.3, Compose v5.7.1",
+      "Container Linux trên cloud, 4 vCPU, RAM 15 GB, Docker 29.9.3, Compose v5.7.1"), ("Measured 30/11/2026", "Đo ngày 30/11/2026")],
     [("Client", "Máy người dùng"), ("Chrome or Edge desktop; learning page works at 390 px width; speakers for audio",
       "Chrome hoặc Edge desktop; trang học dùng được ở 390 px; loa để nghe"), ("SRS Table 9", "SRS Bảng 9")],
     [("Network", "Mạng"), ("Internet only for Gemini when AI_ENABLED = true; the learning loop works offline from AI",
@@ -318,8 +335,8 @@ SW = [
       "PostgreSQL 16 (pgvector/pgvector:pg16), Redis 7 (redis:7-alpine), Qdrant v1.12.4"), "docker-compose.yml"],
     [("Web server", "Máy chủ web"), ("nginx 1.27-alpine serving the Vite build on port 5173, proxy /api → api:8000",
       "nginx 1.27-alpine phục vụ bản build Vite cổng 5173, chuyển /api → api:8000"), "Dockerfile (web)"],
-    [("Testing", "Kiểm thử"), ("pytest 9.2.0, Vitest 3.2.4, Playwright 1.63.0 (manual journey script), GitHub Actions CI",
-      "pytest 9.2.0, Vitest 3.2.4, Playwright 1.63.0 (kịch bản thủ công), CI GitHub Actions"), ".github/workflows/ci.yml"],
+    [("Testing", "Kiểm thử"), ("pytest 9.2.0, Vitest 3.2.4, Playwright 1.63.0 (end-to-end tests against the real back end), GitHub Actions CI",
+      "pytest 9.2.0, Vitest 3.2.4, Playwright 1.63.0 (kiểm thử đầu cuối với backend thật), CI GitHub Actions"), ".github/workflows/ci.yml"],
     [("Tools", "Công cụ"), ("Git, Docker Desktop / Docker Engine with Compose v2, VS Code", "Git, Docker Desktop / Docker Engine có Compose v2, VS Code"), "README"],
 ]
 
@@ -334,6 +351,10 @@ ACCEPTANCE = [
      "khách nhập dữ liệu hợp lệ", "đăng ký", "được đăng nhập và chuyển tới kiểm tra đầu vào", "MT-02"),
     ("any user", "the password is wrong 5 times within 15 minutes", "the next login returns 429 LOGIN_LOCKED and the page says to retry in about 15 minutes",
      "bất kỳ người dùng", "sai mật khẩu 5 lần trong 15 phút", "lần sau trả 429 LOGIN_LOCKED và trang báo thử lại sau khoảng 15 phút", "MT-24; tests/test_auth.py"),
+    ("a user who forgot the password", "they submit any e-mail address on /quen-mat-khau", "the page gives the same message whether or not the account exists; the e-mailed link sets a new password once and old sessions stop working",
+     "người dùng quên mật khẩu", "nhập một địa chỉ email bất kỳ ở /quen-mat-khau", "trang luôn báo cùng một câu dù có tài khoản hay không; liên kết trong thư đặt mật khẩu mới một lần và phiên cũ ngừng dùng được", "frontend/e2e-live/mat-khau.live.ts (30/11/2026)"),
+    ("a registered learner", "they open the e-mailed verification link", "the profile banner 'verify your e-mail' disappears",
+     "người học đã đăng ký", "mở liên kết xác minh trong thư", "biểu ngữ 'xác minh email' ở Hồ sơ biến mất", "frontend/e2e-live/mat-khau.live.ts (30/11/2026)"),
     ("a learner", "they open /admin or call /api/v1/admin/*", "the page shows 403 and the API returns 401 / 403",
      "người học", "mở /admin hoặc gọi /api/v1/admin/*", "trang báo 403 và API trả 401 / 403", "MT-22, MT-23; tests/test_admin_quan_tri.py"),
     ("a learner", "they request another learner's chat session or project", "the API returns 404",
@@ -366,8 +387,8 @@ ACCEPTANCE = [
      "Admin", "sửa chữ bài học", "lưu bản nháp, chỉ phát hành khi bấm, có ghi nhật ký", "MT-26; tests/test_admin_quan_tri.py"),
     ("an admin answering a question", "the attempt is saved", "it has is_test = true and does not change mastery or statistics",
      "Admin làm thử câu hỏi", "lượt được lưu", "có is_test = true, không đổi mastery và thống kê", "tests/test_cp2_mastery_scope.py"),
-    ("a clean machine with Docker", "docker compose up --build runs", "all five services start and /api/v1/health reports db ok and redis ok",
-     "máy mới có Docker", "chạy docker compose up --build", "cả 5 dịch vụ chạy và /api/v1/health báo db ok, redis ok", "Run 17/11/2026 (handover §4)"),
+    ("a clean machine with Docker", "docker compose up --build runs", "all six services start and /api/v1/health reports db ok and redis ok",
+     "máy mới có Docker", "chạy docker compose up --build", "cả 6 dịch vụ chạy và /api/v1/health báo db ok, redis ok", "Run 30/11/2026 (SOURCES log, release workflow smoke job)"),
 ]
 
 PLAN_INTRO = ("Roles follow SRS Table 14. The six parts follow the SRS phases and checkpoints; the status column is "
@@ -379,8 +400,8 @@ TEAM = [
                "Trưởng nhóm kỹ thuật. Backend, Music Engine, hệ gợi ý, tích hợp AI, cơ sở dữ liệu, hợp nhất mã nguồn.")],
     ["Phúc", ("Learning interface, virtual piano, staff, Tone.js audio, chat window, Harmony Lab (reduced).",
               "Giao diện học tập, piano ảo, khuông nhạc, âm thanh Tone.js, khung chat, Harmony Lab bản rút gọn.")],
-    ["Đạt", ("Writing the 9 lessons and references, music-theory test set, quality testing, report editing.",
-             "Biên soạn 9 bài học và nguồn tham chiếu, bộ câu hỏi kiểm thử nhạc lý, kiểm thử chất lượng, biên tập báo cáo.")],
+    ["Đạt", ("Writing the 12 lessons and references, music-theory test set, quality testing, report editing.",
+             "Biên soạn 12 bài học và nguồn tham chiếu, bộ câu hỏi kiểm thử nhạc lý, kiểm thử chất lượng, biên tập báo cáo.")],
 ]
 PLAN = [
     ["1", ("Analysis and design documents (SRS 2.1, functional spec, overview and detailed design)", "Tài liệu phân tích và thiết kế (SRS 2.1, đặc tả chức năng, thiết kế tổng quan và thiết kế chi tiết)"),
@@ -392,10 +413,10 @@ PLAN = [
     ["4", ("AI Tutor with citations, guardrails, fallback (CP3)", "AI Tutor có trích dẫn, chặn, dự phòng (CP3)"),
      "Thắng", "03/11 – 10/11/2026 (CP3)", ("Done (PR #20–#47)", "Xong")],
     ["5", ("Learning UI, piano, staff, audio, Harmony Lab, admin pages", "Giao diện học, piano, khuông, âm thanh, Harmony Lab, trang quản trị"),
-     "Phúc", "19/10 – 17/11/2026", ("Done (PR #12, #16, #19, #49–#53, #61)", "Xong")],
+     "Phúc", "19/10 – 27/11/2026", ("Done (PR #12, #16, #19, #49–#53, #61, #83, #86)", "Xong")],
     ["6", ("Lessons and sources, music test set, QA, Docker, documentation and submission",
            "Bài học và nguồn, bộ test nhạc lý, kiểm thử, Docker, tài liệu và nộp"),
-     "Đạt", "20/10 – 04/12/2026", ("In progress: this document, demo video, signatures", "Đang làm: tài liệu này, video demo, chữ ký")],
+     "Đạt", "20/10 – 04/12/2026", ("In progress: submission bundle (documents, release images, demo database), signatures", "Đang làm: gói nộp (tài liệu, image phát hành, CSDL demo), chữ ký")],
 ]
 MILESTONES = [
     ["CP1", "20/10/2026", ("Music Engine spec, exercise taxonomy, tests passing", "Đặc tả Music Engine, phân loại bài tập, test đạt"),
@@ -404,8 +425,8 @@ MILESTONES = [
      ("docs/giai-doan/ai-gd4/BAO_CAO_THUC_NGHIEM.md (04/11/2026)", "docs/giai-doan/ai-gd4/BAO_CAO_THUC_NGHIEM.md (04/11/2026)")],
     ["CP3", "10/11/2026", ("AI Tutor answers with lesson citations", "AI Tutor trả lời có trích dẫn bài học"),
      ("PR #36 CP3 evidence, merged 09/11/2026", "PR #36 minh chứng CP3, gộp 09/11/2026")],
-    ["Submission", "04/12/2026", ("Source code, Docker, documents, report, demo video", "Mã nguồn, Docker, tài liệu, báo cáo, video demo"),
-     ("This document (Draft PR); video not made yet", "Tài liệu này (Draft PR); chưa có video")],
+    ["Submission", "04/12/2026", ("Source code, Docker, documents, report, live demo", "Mã nguồn, Docker, tài liệu, báo cáo, demo trực tiếp"),
+     ("Submission bundle (Draft PR docs-nop-0212); no video by group decision, live demo instead", "Gói nộp (Draft PR docs-nop-0212); nhóm quyết không làm video, demo trực tiếp")],
 ]
 
 # ------------------------------------------------------------------------------------------------ DFD
@@ -468,9 +489,9 @@ STORES = [
 # ------------------------------------------------------------------------------------------------ ERD
 ERD_INTRO = ("Entities are rectangles and relationships are diamonds (Chen notation). Every relationship comes from a "
              "real foreign key in models.py; '1' and 'n' are written on the lines. The overall ERD shows 14 core "
-             "entities; the group ERDs show all 31 tables.",
+             "entities; the group ERDs show all 36 tables.",
              "Thực thể là hình chữ nhật, quan hệ là hình thoi (ký hiệu Chen). Mọi quan hệ lấy từ khóa ngoại thật trong "
-             "models.py; '1' và 'n' ghi trên đường nối. ERD tổng quan có 14 thực thể cốt lõi; các ERD nhóm phủ đủ 31 bảng.")
+             "models.py; '1' và 'n' ghi trên đường nối. ERD tổng quan có 14 thực thể cốt lõi; các ERD nhóm phủ đủ 36 bảng.")
 CARDINALITY = [
     ("One user makes many attempts, has many mastery states (one per skill, unique user_id + skill_id), many review "
      "states (one per card), many chat sessions, many recommendation logs and many Harmony Lab projects.",
@@ -496,8 +517,8 @@ ERD_GROUPS = [
     ("erd_lab", "ERD: Harmony Lab", "ERD: Harmony Lab"),
     ("erd_admin", "ERD: administration", "ERD: quản trị"),
 ]
-ATTR_INTRO = ("Attribute diagrams for all 31 tables, grouped as in the ERD. The primary key is underlined.",
-              "Hình sao thuộc tính cho đủ 31 bảng, nhóm như ERD. Khóa chính được gạch dưới.")
+ATTR_INTRO = ("Attribute diagrams for all 36 tables, grouped as in the ERD. The primary key is underlined.",
+              "Hình sao thuộc tính cho đủ 36 bảng, nhóm như ERD. Khóa chính được gạch dưới.")
 
 TAB_INTRO = ("Generated from the SQLAlchemy models (script _nguon/du_lieu/dump_schema.py → schema.json), so names, types, "
              "keys and constraints match the code exactly. Types are PostgreSQL types (TIMESTAMPTZ = TIMESTAMP WITH TIME "
@@ -601,80 +622,77 @@ ALGS = [
 ]
 
 # ------------------------------------------------------------------------------------------------ Screen design
-SD_INTRO = ("Screenshots were taken on 17/11/2026 from the Docker build of commit 1ab6a15 (light theme, 1440 × 900 "
-            "viewport, scale 2) with Playwright, while a demo learner went through the real learning loop. AI was off "
-            "(AI_ENABLED = false), so AI screens show the documented fallback mode.",
-            "Ảnh chụp ngày 17/11/2026 từ bản Docker của commit 1ab6a15 (giao diện sáng, khung 1440 × 900, tỉ lệ 2) bằng "
-            "Playwright, khi một người học demo đi thật qua vòng học. AI tắt (AI_ENABLED = false), nên màn hình AI là "
-            "chế độ dự phòng đã thiết kế.")
+SD_INTRO = ("Screenshots were taken on 30/11/2026 from the application running the release images' code (commit b5a31b5) in "
+            "the light theme, 1440 × 900 viewport, scale 1.5, with Playwright, while demo accounts went through the real "
+            "learning loop. AI was off (AI_ENABLED = false), so AI screens show the documented fallback mode. The dark theme "
+            "and more screens are in the User Guide.",
+            "Ảnh chụp ngày 30/11/2026 từ ứng dụng chạy code của commit b5a31b5, giao diện sáng, khung 1440 × 900, tỉ lệ 1,5, "
+            "bằng Playwright, khi các tài khoản demo đi thật qua vòng học. AI tắt (AI_ENABLED = false), nên màn hình AI là "
+            "chế độ dự phòng đã thiết kế. Giao diện tối và nhiều màn hình hơn nằm ở Hướng dẫn sử dụng.")
 SCREENS = [
-    ("S01_trang_chu", "Home page", "Trang chủ", "/", "Public landing page with the call to action 'Bắt đầu miễn phí' and the login / register menu.",
-     "Trang công khai có nút 'Bắt đầu miễn phí' và menu đăng nhập / đăng ký."),
-    ("S02_dang_ky", "Register", "Đăng ký", "/dang-ky", "Registration form; password strength rules are shown as the user types.",
-     "Form đăng ký; điều kiện độ mạnh mật khẩu hiện khi gõ."),
-    ("S03_kiem_tra_dau_vao", "Placement test", "Kiểm tra đầu vào", "/app/kiem-tra-dau-vao", "One of the 12 placement questions.",
-     "Một trong 12 câu kiểm tra đầu vào."),
-    ("S04_ket_qua_dau_vao", "Placement result", "Kết quả đầu vào", "/app/kiem-tra-dau-vao", "Result 8/12; correct skills start at 0.65.",
-     "Kết quả 8/12; kỹ năng làm đúng bắt đầu ở 0,65."),
-    ("S05_lo_trinh", "Learning path", "Lộ trình học", "/app/hoc", "Lessons grouped by module with status.", "Bài học theo module kèm trạng thái."),
-    ("S06_bai_hoc_piano_khuong", "Lesson step with staff and piano", "Bước học có khuông nhạc và piano", "/app/hoc?bai=L01",
-     "Step 13/18 of lesson 1: VexFlow staff and interactive piano with sound.", "Bước 13/18 bài 1: khuông VexFlow và piano có âm thanh."),
-    ("S07_tra_loi_sai", "Wrong answer with diagnosis", "Trả lời sai có chẩn đoán", "/app/hoc?bai=L01",
+    ("01_home_light", "Home page", "Trang chủ", "/", "Public landing page with the call to action and the login / register menu.",
+     "Trang công khai có nút bắt đầu và menu đăng nhập / đăng ký."),
+    ("02_login_light", "Log in", "Đăng nhập", "/dang-nhap", "E-mail, password with show button, 'remember me' and the forgot-password link.",
+     "Email, mật khẩu có nút hiện, 'ghi nhớ đăng nhập' và liên kết quên mật khẩu."),
+    ("03_register_light", "Register", "Đăng ký", "/dang-ky", "Registration form; the password rules are shown as the user types.",
+     "Form đăng ký; điều kiện mật khẩu hiện khi gõ."),
+    ("04_forgot_password_light", "Forgot password", "Quên mật khẩu", "/quen-mat-khau", "Asks for an e-mail address and sends a one-time reset link.",
+     "Nhập email và gửi liên kết đặt lại dùng một lần."),
+    ("05_placement_light", "Placement test", "Kiểm tra đầu vào", "/app/kiem-tra-dau-vao", "A new learner chooses to start from lesson 1 or to take the 12-question test.",
+     "Người học mới chọn học từ Bài 1 hoặc làm bài 12 câu."),
+    ("06_dashboard_light", "Dashboard with recommendations", "Tổng quan có gợi ý", "/app",
+     "Continue-learning card and the lists 'next' and 'review' with a reason for each lesson.", "Thẻ học tiếp và danh sách 'nên học', 'nên ôn' kèm lý do."),
+    ("07_learn_list_light", "Learning path", "Lộ trình học", "/app/hoc", "Lessons grouped by module with status and progress.", "Bài học theo module kèm trạng thái và tiến độ."),
+    ("09_lesson_piano_notation_light", "Lesson step with staff and piano", "Bước học có khuông nhạc và piano", "/app/hoc",
+     "Step 13/18 of lesson 1: interactive piano and staff notation (VexFlow) with sound.", "Bước 13/18 bài 1: piano tương tác và khuông nhạc (VexFlow) có âm thanh."),
+    ("09b_wrong_answer_feedback_light", "Wrong answer with diagnosis", "Trả lời sai có chẩn đoán", "/app/hoc",
      "D F# A for D minor: the Music Engine names the wrong interval.", "D F# A cho D minor: Music Engine chỉ ra quãng sai."),
-    ("S08_tra_loi_dung", "Correct answer", "Trả lời đúng", "/app/hoc?bai=L01", "D F A is graded correct.", "D F A được chấm đúng."),
-    ("S09_hoan_thanh_bai", "Lesson completed", "Hoàn thành bài", "/app/hoc?bai=L01", "All questions correct; 8 flashcards are scheduled.",
-     "Mọi câu đã đúng; 8 thẻ ôn được xếp lịch."),
-    ("S10_on_the_leitner", "Leitner flashcard review", "Ôn thẻ Leitner", "/app/tien-do", "Due cards with box and next date after each answer.",
-     "Thẻ đến hạn, sau mỗi câu hiện hộp và ngày ôn sau."),
-    ("S11_tien_do", "Progress", "Tiến độ", "/app/tien-do", "Mastery per skill and review summary.", "Mastery theo kỹ năng và tóm tắt ôn tập."),
-    ("S12_giai_thich_loi", "Explain this error (AI off)", "Giải thích lỗi này (AI tắt)", "/app/hoc?bai=L01",
-     "Level 1/3 hint from the error code with a lesson citation, labelled 'AI is off'.", "Gợi ý mức 1/3 theo mã lỗi kèm trích dẫn bài học, có nhãn 'AI đang tắt'."),
-    ("S13_luyen_tap", "Practice", "Luyện tập", "/app/luyen-tap", "Generated chord question and practice history.", "Câu hợp âm sinh tự động và lịch sử luyện tập."),
-    ("S14_goi_y", "Recommendations", "Gợi ý bài học", "/app", "Dashboard lists 'next' and 'review' lessons with reasons.",
-     "Bảng điều khiển có danh sách 'nên học tiếp' và 'nên ôn lại' kèm lý do."),
-    ("S15_ai_tutor", "AI Tutor (fallback mode)", "AI Tutor (chế độ dự phòng)", "/app (AI drawer)",
-     "Answer 'Dm = D F A' from the lesson and the Music Engine with citation [L01]; badge shows what could not be verified.",
-     "Trả lời 'Dm = D F A' từ bài học và Music Engine kèm trích dẫn [L01]; nhãn cho biết phần chưa kiểm được."),
-    ("S16_quiz", "Skill quiz", "Quiz kỹ năng", "/app/quiz", "Quiz from the question bank (4 questions for this skill).", "Quiz từ ngân hàng câu (kỹ năng này có 4 câu)."),
-    ("S17_harmony_lab", "Harmony Lab", "Harmony Lab", "/app/composition", "Loop C–Am–F–G with style, tempo and saved project.",
-     "Vòng C–Am–F–G với phong cách, tốc độ và dự án đã lưu."),
-    ("S18_ho_so", "Profile", "Hồ sơ", "/app/ho-so", "Display name, instrument and goal.", "Tên hiển thị, nhạc cụ và mục tiêu."),
-    ("S19b_khoa_dang_nhap", "Login locked", "Khóa đăng nhập", "/dang-nhap", "After 5 wrong passwords the page asks to retry in about 15 minutes.",
-     "Sau 5 lần sai mật khẩu, trang yêu cầu thử lại sau khoảng 15 phút."),
-    ("S19_admin_thong_ke", "Admin statistics", "Quản trị: thống kê", "/admin", "Learners, 7-day activity, accuracy, due cards and daily chart.",
-     "Số người học, hoạt động 7 ngày, tỉ lệ đúng, thẻ đến hạn và biểu đồ theo ngày."),
-    ("S20_admin_bai_hoc", "Admin lesson editor", "Quản trị: sửa bài học", "/admin (Lessons tab)", "Block list with Save draft / Preview.",
-     "Danh sách khối với Lưu nháp / Xem trước."),
-    ("S21_admin_nguoi_dung", "Admin users", "Quản trị: người dùng", "/admin (Users tab)", "User list with lock / unlock.", "Danh sách người dùng có khóa / mở khóa."),
-    ("S22_admin_ai_soan_bai", "Admin AI lesson drafts", "Quản trị: AI soạn bài", "/admin (AI tab)",
-     "Upload and drafts; shows that the AI feature is off in this run.", "Tải tài liệu và bản nháp; hiện thông báo AI đang tắt trong lần chạy này."),
+    ("09c_correct_answer_light", "Correct answer", "Trả lời đúng", "/app/hoc", "D F A is graded correct with the explanation.", "D F A được chấm đúng kèm lời giải."),
+    ("12_progress_light", "Progress and review", "Tiến độ và ôn tập", "/app/tien-do", "Mastery per skill and due review cards.", "Mastery theo kỹ năng và thẻ ôn đến hạn."),
+    ("10_practice_light", "Practice", "Luyện tập", "/app/luyen-tap", "Generated chord question with input by text, choice, piano or microphone.",
+     "Câu hợp âm sinh tự động, nhập bằng chữ, trắc nghiệm, piano hoặc micro."),
+    ("11_quiz_light", "Skill quiz", "Quiz kỹ năng", "/app/quiz", "Choose a skill to take a 10-question quiz from the bank.", "Chọn kỹ năng để làm quiz 10 câu từ ngân hàng."),
+    ("15_ai_tutor_light", "AI Tutor (fallback mode)", "AI Tutor (chế độ dự phòng)", "/app/hoc (AI drawer)",
+     "Answer from the lesson and the Music Engine with citation; badge shows it was checked by the Music Engine.",
+     "Trả lời từ bài học và Music Engine kèm trích dẫn; nhãn cho biết đã được Music Engine kiểm."),
+    ("13_harmony_lab_light", "Harmony Lab", "Harmony Lab", "/app/composition", "Chord loop with style, tempo, song form and saved projects.",
+     "Vòng hợp âm với phong cách, tốc độ, chế độ bài hát và dự án đã lưu."),
+    ("14_profile_light", "Profile", "Hồ sơ", "/app/ho-so", "Avatar, display name, instrument and password change.", "Ảnh đại diện, tên hiển thị, nhạc cụ và đổi mật khẩu."),
+    ("20_admin_home_light", "Admin statistics", "Quản trị: thống kê", "/admin", "Learners, activity, accuracy, due cards and skill table.",
+     "Số người học, hoạt động, tỉ lệ đúng, thẻ đến hạn và bảng kỹ năng."),
+    ("21_admin_lessons_light", "Admin lesson list", "Quản trị: danh sách bài", "/admin (Lessons tab)", "Lessons with edit, hide, delete and reorder; new lesson.",
+     "Bài học với sửa, ẩn, xóa, sắp xếp; tạo bài mới."),
+    ("23_admin_users_light", "Admin users", "Quản trị: người dùng", "/admin (Users tab)", "User list with lock / unlock.", "Danh sách người dùng có khóa / mở khóa."),
+    ("22_admin_ai_drafting_light", "Admin AI lesson drafts", "Quản trị: AI soạn bài", "/admin (AI tab)",
+     "AI switch, upload of source documents, quality table; shows that AI is off in this run.", "Công tắc AI, tải tài liệu nguồn, bảng chất lượng; hiện AI đang tắt trong lần chạy này."),
+    ("30_mobile_learn_light", "Learning path on a phone (390 px)", "Lộ trình học trên điện thoại (390 px)", "/app/hoc", "The same page at phone width.", "Cùng trang ở khổ điện thoại."),
 ]
 
 # ------------------------------------------------------------------------------------------------ Testing
-TD_INTRO = ("All numbers below were produced by real runs on 17/11/2026 in a cloud Linux container (4 vCPU) on commit "
-            "1ab6a15. Logs are summarised in BAO_CAO_BAN_GIAO.md section 4. Failures are reported as they happened; no "
+TD_INTRO = ("All numbers below were produced by real runs on 30/11/2026 in a cloud Linux container (4 vCPU) on commit "
+            "b5a31b5. The commands and results are recorded in the SOURCES appendix. Failures are reported as they happened; no "
             "code was changed to make a test pass.",
-            "Mọi số dưới đây là kết quả chạy thật ngày 17/11/2026 trên container Linux cloud (4 vCPU), commit 1ab6a15. Log "
-            "tóm tắt ở BAO_CAO_BAN_GIAO.md mục 4. Lỗi ghi đúng như đã xảy ra; không sửa code để test đạt.")
+            "Mọi số dưới đây là kết quả chạy thật ngày 30/11/2026 trên container Linux cloud (4 vCPU), commit b5a31b5. Lệnh và "
+            "kết quả ghi ở phụ lục SOURCES. Lỗi ghi đúng như đã xảy ra; không sửa code để test đạt.")
 AUTO_TESTS = [
-    [("Backend, CI selection", "Backend, giống CI"), "cd backend && pytest -q -m \"not postgres and not live\"", "1,449", "1,448", "0", "1", "125.75 s", "17/11 12:09–12:11"],
-    [("Backend, full run before the e5 model was downloaded", "Backend, chạy toàn bộ trước khi tải mô hình e5"), "cd backend && pytest -q", "1,492", "1,445", "1", "46", "102.19 s", "17/11 12:06–12:08"],
-    [("Backend on PostgreSQL 16 + pgvector", "Backend trên PostgreSQL 16"), "TEST_DATABASE_URL=… pytest -m postgres", "25", "25", "0", "0", "20.92 s", "17/11 12:12"],
-    [("Frontend unit tests", "Test giao diện"), "cd frontend && npm test", "282 (16 files)", "282", "0", "0", "3.18 s", "17/11 12:06"],
-    [("Frontend build", "Build giao diện"), "npm run build", "1 build", "OK", "0", "–", "6.92 s", "17/11"],
+    [("Backend, CI selection", "Backend, giống CI"), "cd backend && pytest -q -m \"not postgres and not live\"", "1,748", "1,700", "0", "3", "162.17 s", "30/11/2026"],
+    [("Backend on PostgreSQL 16 + pgvector", "Backend trên PostgreSQL 16"), "TEST_DATABASE_URL=… pytest -q -m postgres", "27", "27", "0", "0", "27.80 s", "30/11/2026"],
+    [("Frontend unit tests", "Test giao diện"), "cd frontend && npm test", "327 (22 files)", "327", "0", "0", "3.24 s", "30/11/2026"],
+    [("End-to-end tests against the real back end", "Kiểm thử đầu cuối với backend thật"), "cd frontend && npx playwright test -c playwright.live.config.ts", "12", "12", "0", "0", "53.3 s", "30/11/2026"],
+    [("Frontend build", "Build giao diện"), "npm run build", "1 build", "OK", "0", "–", "5.69 s", "30/11/2026"],
 ]
 AUTO_NOTES = [
-    ("The skipped CI-selection test is test_g3_qdrant::test_tich_hop_may_chu_qdrant_that; it needs QDRANT_TEST_URL, which "
-     "GitHub Actions provides. CI requires at least 1,449 passed, so this local run is one short only because of that skip.",
-     "Test bị bỏ qua là test_g3_qdrant::test_tich_hop_may_chu_qdrant_that; nó cần QDRANT_TEST_URL, GitHub Actions có sẵn. "
-     "CI yêu cầu ít nhất 1.449 đạt, nên lần chạy này thiếu 1 chỉ vì test bị bỏ qua đó."),
-    ("The one failure in the full run (test_g5_eval::test_chatbot_va_cong_nhac_ly_khong_hoi_quy_so_voi_baseline: "
-     "groundedness 94.5 < baseline 100) happened because the local e5 model was not downloaded yet; after "
-     "'python -m app.ai.local_embedder download' (as CI does) the CI-selection run passed it.",
-     "Lỗi duy nhất ở lần chạy đủ (test_g5_eval::test_chatbot_va_cong_nhac_ly_khong_hoi_quy_so_voi_baseline: độ bám nguồn 94,5 < mốc gốc 100) là do mô hình e5 cục bộ chưa được tải; sau khi chạy 'python -m app.ai.local_embedder download' (giống CI), lần chạy giống CI đã đạt test này."),
-    ("Total 1,492 = 1,449 SQLite-selection tests + 25 PostgreSQL tests + 18 live / other deselected tests; live Gemini tests "
-     "are not run without a key.", "Tổng 1.492 = 1.449 test SQLite + 25 test PostgreSQL + 18 test live / khác bị loại; test "
-     "Gemini thật không chạy khi không có khóa."),
+    ("The 3 skipped backend tests need services that this container does not provide (for example QDRANT_TEST_URL); GitHub "
+     "Actions provides them and runs them. The 45 deselected tests are the 27 PostgreSQL tests (run in the next row) and 18 "
+     "live tests that call Gemini and are not run without a key.",
+     "3 test backend bị bỏ qua cần dịch vụ mà container này không có (ví dụ QDRANT_TEST_URL); GitHub Actions có sẵn và chạy "
+     "chúng. 45 test bị loại là 27 test PostgreSQL (chạy ở dòng kế) và 18 test live gọi Gemini, không chạy khi không có khóa."),
+    ("The end-to-end suite runs the built web app with a new SQLite database and the real FastAPI back end: registration, "
+     "login, wrong and correct answers, review cards, password reset by e-mail (Mailpit), accessibility checks and keyboard "
+     "order. A first attempt failed only because the web build folder did not exist yet; after 'npm run build' all 12 passed.",
+     "Bộ kiểm thử đầu cuối chạy bản web đã build với CSDL SQLite mới và backend FastAPI thật: đăng ký, đăng nhập, trả lời sai "
+     "và đúng, ôn thẻ, đặt lại mật khẩu qua email (Mailpit), kiểm tra truy cập và thứ tự phím Tab. Lần đầu lỗi chỉ vì thư "
+     "mục build web chưa có; sau 'npm run build' cả 12 đạt."),
 ]
 EVAL_INTRO = ("These numbers come from the team's earlier evaluation reports and were not re-run for this document. "
               "Recommender results use simulated learners: they show the algorithm runs as designed but do not prove "
@@ -686,7 +704,7 @@ EVALS = [
       "HitRate@5 93,0%, MRR 0,848 (e5 / Qdrant); BM25 86,0%, MRR 0,652"), "docs/giai-doan/gop-y-thay/G5_BAO_CAO.md (15/11/2026); guarded by tests/test_g5_eval.py"],
     [("Recommender, 2,000 simulated learners, 395 evaluated", "Hệ gợi ý, 2.000 người mô phỏng, 395 người được đánh giá"),
      ("Popularity P0 HitRate@1 0.967; rules-only P1 0.028 (97% empty lists). The report concludes the current thresholds do "
-      "not support the configuration; a question for the technical lead. chưa chứng minh chất lượng với người học thật.",
+      "not support the configuration; a question for the technical lead. This has not yet proven quality with real learners.",
       "P0 phổ biến HitRate@1 0,967; P1 chỉ luật 0,028 (97% danh sách rỗng). Báo cáo kết luận ngưỡng hiện tại không ủng hộ "
       "cấu hình; đã chuyển câu hỏi cho trưởng nhóm. Chưa chứng minh chất lượng với người học thật."),
      "docs/giai-doan/ai-gd4/BAO_CAO_THUC_NGHIEM.md (04/11/2026)"],
@@ -698,7 +716,7 @@ EVALS = [
 ]
 MT_INTRO = ("Manual cases were executed through the real user interface with a Playwright script "
             "(_nguon/kiem_thu/journey.js) against the Docker build, with a freshly registered demo learner "
-            "(minhan@harmony.demo) and the demo admin. 'Actual' is the text the app showed, copied from the run log "
+            "(minhan@harmony.demo) and the demo admin. 'Actual' is the text the Vietnamese interface showed, quoted verbatim from the run log "
             "(kiem_thu/ket_qua_test_thu_cong.json).",
             "Các ca thủ công chạy qua giao diện thật bằng kịch bản Playwright (_nguon/kiem_thu/journey.js) trên bản build Docker, với một người học demo vừa đăng ký (minhan@harmony.demo) và tài khoản Admin demo. Cột 'Thực tế' là chữ ứng dụng hiện ra, chép nguyên văn từ log chạy (kiem_thu/ket_qua_test_thu_cong.json).")
 MANUAL = [
@@ -740,36 +758,36 @@ MANUAL = [
     ("TC-27", "Admin", ("User list", "Danh sách người dùng"), "Users tab", "–", ("Demo learner listed", "Có người học demo")),
     ("TC-28", "Admin", ("AI drafts tab with AI off", "Tab AI soạn bài khi AI tắt"), "AI tab", "AI_ENABLED=false", ("Notice that AI is off", "Báo AI đang tắt")),
 ]
-MT_SUMMARY = ("Result: 27 of 27 manual cases passed (17/11/2026). One check in the script was corrected (MT-23, script "
+MT_SUMMARY = ("Result: 27 of 27 manual cases passed when the script was run on 17/11/2026 against commit 1ab6a15; the cases were not re-run by hand for commit b5a31b5 (the automated end-to-end tests above cover login, answers, review and password flows on 30/11/2026). One check in the script was corrected (MT-23, script "
               "TC-24 looked for the words 'quá nhiều lần' but the app says 'sai quá 5 lần'); the app behaviour was "
               "correct and no application code was changed. Script id TC-10 (complete a lesson before all answers are "
               "correct) was not run through the UI; it is covered by pytest (tests/test_audit_nguoi_moi.py).",
-              "Kết quả: 27/27 ca thủ công đạt (17/11/2026). Một điều kiện dò trong kịch bản đã được sửa (MT-23, kịch bản TC-24 dò chữ 'quá nhiều lần' nhưng ứng dụng hiện 'sai quá 5 lần'); ứng dụng chạy đúng và không sửa dòng code ứng dụng nào. Ca TC-10 (hoàn thành bài khi chưa đúng hết các câu) không chạy qua giao diện; pytest đã phủ ca này (tests/test_audit_nguoi_moi.py).")
+              "Kết quả: 27/27 ca thủ công đạt khi chạy kịch bản ngày 17/11/2026 trên commit 1ab6a15; các ca chưa chạy lại bằng tay cho commit b5a31b5 (kiểm thử đầu cuối tự động ở trên phủ đăng nhập, trả lời, ôn tập, mật khẩu ngày 30/11/2026). Một điều kiện dò trong kịch bản đã được sửa (MT-23, kịch bản TC-24 dò chữ 'quá nhiều lần' nhưng ứng dụng hiện 'sai quá 5 lần'); ứng dụng chạy đúng và không sửa dòng code ứng dụng nào. Ca TC-10 (hoàn thành bài khi chưa đúng hết các câu) không chạy qua giao diện; pytest đã phủ ca này (tests/test_audit_nguoi_moi.py).")
 
 # ------------------------------------------------------------------------------------------------ Final checklist
-FC_INTRO = ("Status as of 17/11/2026. 'Not yet' items are the team's remaining work before 04/12/2026.",
-            "Trạng thái tại 17/11/2026. Mục 'Not yet' là việc nhóm còn phải làm trước 04/12/2026.")
+FC_INTRO = ("Status as of 30/11/2026. 'Not yet' items are the team's remaining work before 04/12/2026.",
+            "Trạng thái tại 30/11/2026. Mục 'Not yet' là việc nhóm còn phải làm trước 04/12/2026.")
 FINAL = [
-    (("Design documents bản 2.1 (SRS, functional spec, overview, detailed design)", "Bộ tài liệu thiết kế bản 2.1 (SRS, đặc tả chức năng, thiết kế tổng quan, thiết kế chi tiết)"), "Done", "docs/SRS/ (.docx + .md)"),
-    (("Source code on branch phuc-music", "Mã nguồn nhánh phuc-music"), "Done", "commit 1ab6a15"),
+    (("Design documents version 2.1 (SRS, functional spec, overview, detailed design)", "Bộ tài liệu thiết kế bản 2.1 (SRS, đặc tả chức năng, thiết kế tổng quan, thiết kế chi tiết)"), "Done", "docs/SRS/ (.docx + .md)"),
+    (("Source code on branch phuc-music", "Mã nguồn nhánh phuc-music"), "Done", "commit b5a31b5"),
     (("Merge phuc-music into main", "Gộp phuc-music vào main"), "Not yet", ("main has not received the phase-2 work", "main chưa nhận phần giai đoạn 2")),
-    (("Docker Compose: 5 services start with one command", "Docker Compose: 5 dịch vụ chạy một lệnh"), "Done",
-     ("Verified 17/11/2026; cloud build skipped the OCR package (network), see handover", "Đã kiểm 17/11; bản build cloud bỏ gói OCR (mạng), xem báo cáo bàn giao")),
-    (("Database: 31 tables, Alembic upgrade + check", "CSDL: 31 bảng, Alembic upgrade + check"), "Done", "CI PostgreSQL job; schema.json"),
-    (("Backend tests (pytest)", "Test backend"), "Done", "1,448 passed + 1 skipped; PostgreSQL 25/25"),
-    (("Frontend tests and build", "Test và build giao diện"), "Done", "Vitest 282/282, build OK"),
+    (("Docker Compose: 6 services start with one command", "Docker Compose: 6 dịch vụ chạy một lệnh"), "Done",
+     ("Verified 30/11/2026 on a clean GitHub runner from the public images (workflow Release images, job smoke)", "Đã kiểm 30/11/2026 trên runner GitHub sạch từ image công khai (workflow Release images, job smoke)")),
+    (("Database: 36 tables, Alembic upgrade + check", "CSDL: 36 bảng, Alembic upgrade + check"), "Done", "CI PostgreSQL job; schema.json"),
+    (("Backend tests (pytest)", "Test backend"), "Done", "1,700 passed + 3 skipped; PostgreSQL 27/27; end-to-end 12/12"),
+    (("Frontend tests and build", "Test và build giao diện"), "Done", "Vitest 327/327, build OK"),
     (("Manual test cases", "Ca kiểm thử thủ công"), "Done", ("27/27 by Claude (AI); team must re-run and sign", "27/27 do Claude (AI) chạy; nhóm cần chạy lại và ký")),
     (("DFD, ERD, Table Design, Site Map, flowcharts", "DFD, ERD, Table Design, SiteMap, lưu đồ"), "Done", "_nguon/so_do/ (Graphviz sources)"),
-    (("Screen design with real screenshots", "Thiết kế màn hình bằng ảnh thật"), "Done", "23 screenshots, _nguon/anh/"),
+    (("Screen design with real screenshots", "Thiết kế màn hình bằng ảnh thật"), "Done", "20 screenshots (light) in this document; light + dark in the User Guide"),
     (("Demo works with AI_ENABLED = false", "Demo chạy khi AI tắt"), "Done", "MT-12, MT-17, MT-28"),
     (("End-to-end check with a real Gemini key", "Kiểm trọn luồng với khóa Gemini thật"), "Not yet",
      ("Not in this run; 300-question probe stopped at 72/300 (quota 429)", "Chưa trong lần chạy này; probe 300 câu dừng ở 72/300 (429)")),
     (("Recommender validated with real learners", "Kiểm hệ gợi ý với người học thật"), "Not yet",
-     ("Only simulated data: chưa chứng minh chất lượng với người học thật", "Chỉ có dữ liệu mô phỏng: chưa chứng minh chất lượng với người học thật")),
+     ("Only simulated data: this has not yet proven quality with real learners", "Chỉ có dữ liệu mô phỏng: chưa chứng minh chất lượng với người học thật")),
     (("Proactive coaching FR-16, AI quiz generation FR-14", "Kèm cặp chủ động FR-16, AI sinh quiz FR-14"), "Not yet", ("Future scope", "Hướng phát triển")),
     (("Group number, member names, roll numbers, supervisor name", "Số nhóm, tên thành viên, mã sinh viên, tên giảng viên hướng dẫn"), "Not yet", ("Yellow fields in this document", "Các ô vàng trong tài liệu")),
     (("Signatures on every form and the certificate", "Chữ ký trên mọi form và trang chứng nhận"), "Not yet", ("Team and faculty", "Nhóm và giảng viên")),
-    (("Demo video", "Video demo"), "Not yet", ("Required for submission 04/12/2026", "Bắt buộc khi nộp 04/12/2026")),
+    (("Demo video", "Video demo"), "Not yet", ("Not required by the group decision; live demo and the 5-step script on slide 7", "Nhóm quyết không làm video; demo trực tiếp và kịch bản 5 bước ở slide 7")),
     (("Update SRS .docx where it differs from code", "Cập nhật SRS .docx chỗ lệch code"), "Not yet", ("List in BAO_CAO_BAN_GIAO.md §5", "Danh sách ở báo cáo bàn giao mục 5")),
 ]
 
@@ -785,7 +803,7 @@ TASKS = [
     ("Back end auth: register, login, rotating refresh, roles", "Thắng", "19/10/2026", "19/10/2026", "Completed", "PR #3", None),
     ("Docker Compose and DevOps base", "Thắng", "19/10/2026", "19/10/2026", "Completed", "PR #4", None),
     ("Lesson 1 in many keys; beginner audit (CP1)", "Thắng, Đạt", "20/10/2026", "20/10/2026", "Completed", "PR #5, #6", None),
-    ("Replace SRS v1.3 by design documents bản 2.1", "Đạt", "26/10/2026", "26/10/2026", "Completed", "PR #7", None),
+    ("Replace SRS v1.3 by design documents version 2.1", "Đạt", "26/10/2026", "26/10/2026", "Completed", "PR #7", None),
     ("Fix parallel lesson start (HM-010); GitHub Actions CI", "Thắng", "26/10/2026", "27/10/2026", "Completed", "PR #8, #9", None),
     ("Immutable question versions (HM-003, ADR-006)", "Thắng", "27/10/2026", "27/10/2026", "Completed", "PR #11", "Phúc (on behalf of group)"),
     ("Notation / MIDI octave fix for lesson 1 (HM-001)", "Phúc", "28/10/2026", "31/10/2026", "Completed", "PR #12", None),
@@ -798,7 +816,15 @@ TASKS = [
     ("Review fixes, admin pages, skill quiz, AI lesson drafts (ADR-025)", "Thắng, Phúc", "12/11/2026", "14/11/2026", "Completed", "PR #49–#53", "Thắng, Đạt (#49–#52)"),
     ("Front end bug sweep FE-001..023, 'Stage' theme", "Phúc", "16/11/2026", "17/11/2026", "Completed", "PR #61", None),
     ("Teacher feedback T1–T6 (gates G1–G8): Qdrant, evaluation, upload gate", "Thắng", "14/11/2026", "17/11/2026", "Completed", "PR #62", None),
-    ("eProject documentation Review 01–03 (this document)", "Đạt", "17/11/2026", "–", "In review", "Draft PR (docs-review123)", None),
+    ("eProject documentation Review 01–03 (first version)", "Đạt", "17/11/2026", "20/11/2026", "Completed", "PR #63", None),
+    ("AI lesson drafting: server-side checks, quality gates, teacher feedback (ADR-025, 028, 029, 033, 034)", "Thắng", "18/11/2026", "24/11/2026", "Completed", "PR #64–#74", None),
+    ("Microphone note recognition (ADR-032) and recognition with background noise (ADR-039)", "Thắng", "20/11/2026", "25/11/2026", "Completed", "PR #69, #84", None),
+    ("Admin area: controls, lessons, skills, questions, review cards, templates, AI switch (ADR-035 to ADR-038)", "Thắng, Phúc", "25/11/2026", "25/11/2026", "Completed", "PR #75–#82", None),
+    ("Home page: roadmap, outcomes, feature grid, footer", "Phúc", "25/11/2026", "25/11/2026", "Completed", "PR #83", None),
+    ("Account flows: verify e-mail, forgot / reset / change password, Mailpit (ADR-040)", "Thắng", "25/11/2026", "27/11/2026", "Completed", "PR #85, #86", None),
+    ("Admin simplification and Engine-written explanations (ADR-041)", "Thắng", "27/11/2026", "27/11/2026", "Completed", "PR #87", None),
+    ("Gemini call counting, quality table, fixes after trying 5 real documents (ADR-042, ADR-043)", "Thắng", "28/11/2026", "29/11/2026", "Completed", "PR #88, #89", None),
+    ("eProject submission bundle v1.1: documents, release images, demo database", "Phúc", "30/11/2026", "30/11/2026", "In review", "Draft PR (docs-nop-0212)", None),
 ]
 TS_NOTE = ("Most of the code and these documents were written with an AI coding assistant (Claude) under the team's "
            "direction and review; every use is recorded in docs/AI_USAGE.md. The 'Owner' column shows the responsible "
@@ -826,3 +852,32 @@ def _remap(s):
 
 ACCEPTANCE = [a[:-1] + (_remap(a[-1]),) for a in ACCEPTANCE]
 FINAL = [(i, s, tuple(_remap(x) for x in n) if isinstance(n, tuple) else _remap(n)) for i, s, n in FINAL]
+
+
+# ------------------------------------------------------------------------------------------------ Revision history, sources
+REVISIONS = [
+    ["1.0", "20/10/2026", ("Review 01: Form 01 Problem Definition and Form 02 Customer Requirements Specifications", "Đánh giá lần 1: Form 01 và Form 02"), "Checkpoint CP1"],
+    ["1.0", "03/11/2026", ("Review 02: Forms 03–07 (DFD, ERD, Table Design, Site Map, Algorithms)", "Đánh giá lần 2: Form 03–07"), "Checkpoint CP2"],
+    ["1.0", "17/11/2026", ("Review 03: Forms 08–11 (Screen Design, Testing, Final Checklist, Task Sheet); first complete document", "Đánh giá lần 3: Form 08–11; tài liệu đầy đủ đầu tiên"), "1ab6a15 (PR #63)"],
+    ["1.1", "30/11/2026", ("Updated to PR #64–#89: 36 tables and 311 columns, 144 API routes, account e-mail flows, admin area, microphone recognition, AI drafting "
+                           "improvements; redrawn diagrams; new screenshots; tests re-run on 30/11/2026; English edition for the submission bundle; "
+                           "Appendix A (sources of numbers).", "Cập nhật tới PR #64–#89; xem bản tiếng Anh."), "b5a31b5"],
+]
+SOURCES_INTRO = ("Every number in this document comes from one of the rows below. Commands are run from the repository root of commit "
+                 "b5a31b5 unless stated. Results on simulated data do not prove quality with real learners.",
+                 "Mọi con số trong tài liệu lấy từ một dòng bên dưới.")
+SOURCES = [
+    ["Tables / columns", "36 / 311", "python docs/review123/_nguon/du_lieu/dump_schema.py reads backend/app/db/models.py into schema.json", "30/11/2026"],
+    ["API routes", "144 (69 under /admin)", "FastAPI OpenAPI export of app.main:app into du_lieu/openapi.json and endpoints.txt", "30/11/2026"],
+    ["Lessons in the demo database", "12 (9 reviewed, 3 draft)", "select status, count(*) from lessons where deleted_at is null group by 1", "30/11/2026"],
+    ["Question versions / skills / flashcards / lesson blocks", "85 / 26 / 70 / 115", "select count(*) from exercise_versions, skills, review_items, lesson_blocks on the demo database", "30/11/2026"],
+    ["Backend tests (CI selection)", "1,700 passed, 3 skipped, 45 deselected, 162.17 s", "cd backend && pytest -q -m \"not postgres and not live\"", "30/11/2026"],
+    ["Backend tests on PostgreSQL 16", "27 passed, 27.80 s", "TEST_DATABASE_URL=postgresql+psycopg://…@127.0.0.1:55432/harmony_test pytest -q -m postgres (pgvector/pgvector:pg16)", "30/11/2026"],
+    ["Frontend unit tests", "327 passed in 22 files, 3.24 s", "cd frontend && npm test", "30/11/2026"],
+    ["End-to-end tests (real back end)", "12 passed, 53.3 s", "cd frontend && npm run build && npx playwright test -c playwright.live.config.ts --trace off", "30/11/2026"],
+    ["Manual test cases", "27 of 27 passed", "node kiem_thu/journey.js on the Docker build of commit 1ab6a15 (run by Claude on behalf of the team); not repeated for b5a31b5", "17/11/2026"],
+    ["Release images", "see Installation Guide", "GitHub Actions workflow Release images, jobs push and smoke (anonymous pull, restore SQL, login with 3 demo accounts)", "30/11/2026"],
+    ["Pull requests listed in the Task Sheet", "#1–#89", "git log origin/phuc-music --merges", "30/11/2026"],
+    ["Gemini default models", "gemini-3.5-flash-lite, gemini-3.6-flash, gemini-embedding-001", ".env.example", "30/11/2026"],
+    ["RAG, recommender, AI Tutor evaluations", "as in section 9.2", "Team reports under docs/giai-doan/ (not re-run for this document)", "04/11–15/11/2026"],
+]

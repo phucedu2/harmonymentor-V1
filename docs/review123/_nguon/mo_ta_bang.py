@@ -1,4 +1,4 @@
-"""Mô tả song ngữ cho 31 bảng và các cột, dùng trong mục Table Design.
+"""Mô tả song ngữ cho 36 bảng và các cột, dùng trong mục Table Design.
 
 Kiểu dữ liệu, khóa, ràng buộc lấy tự động từ du_lieu/schema.json (sinh từ models.py); file này chỉ giữ phần
 chữ mô tả mà code không tự nói ra. Mỗi mô tả viết theo tên cột và comment trong backend/app/db/models.py.
@@ -47,6 +47,34 @@ GENERIC: dict[str, tuple[str, str]] = {
 
 # Mô tả riêng "bảng.cột" (ghi đè GENERIC).
 SPECIFIC: dict[str, tuple[str, str]] = {
+    "users.avatar_key": ("Key of the avatar picture chosen in the profile (one of a fixed set of animals).", "Mã ảnh đại diện chọn trong hồ sơ (một trong bộ con vật cố định)."),
+    "users.password_changed_at": ("Time the password was last changed; sessions older than this are no longer accepted.", "Thời điểm đổi mật khẩu gần nhất; phiên cũ hơn mốc này không còn được chấp nhận."),
+    "users.email_verified_at": ("Time the e-mail address was verified through the e-mailed link; NULL means not verified (ADR-040).", "Thời điểm xác minh email qua liên kết gửi thư; NULL nghĩa là chưa xác minh (ADR-040)."),
+    "refresh_tokens.remember": ("True when the learner ticked 'remember me' (7-day cookie); false gives a session cookie.", "True khi người học chọn 'ghi nhớ đăng nhập' (cookie 7 ngày); false là cookie phiên."),
+    "refresh_tokens.session_started_at": ("Start of the login session; rotation keeps it so the session has a fixed maximum age.", "Thời điểm bắt đầu phiên đăng nhập; xoay token vẫn giữ mốc này để phiên có tuổi thọ tối đa cố định."),
+    "password_reset_tokens.token_hash": ("SHA-256 hash of the reset token; the plain token exists only in the e-mailed link.", "Băm SHA-256 của token đặt lại; token gốc chỉ nằm trong liên kết gửi thư."),
+    "password_reset_tokens.expires_at": ("Expiry time of the link.", "Thời điểm liên kết hết hạn."),
+    "password_reset_tokens.used_at": ("Time the link was used; a used token cannot be used again.", "Thời điểm đã dùng liên kết; token đã dùng không dùng lại được."),
+    "password_reset_tokens.requested_ip": ("IP address that requested the reset (for the rate limit).", "Địa chỉ IP yêu cầu đặt lại (để giới hạn tần suất)."),
+    "email_verification_tokens.token_hash": ("SHA-256 hash of the verification token.", "Băm SHA-256 của token xác minh."),
+    "email_verification_tokens.expires_at": ("Expiry time of the verification link.", "Thời điểm liên kết xác minh hết hạn."),
+    "email_verification_tokens.used_at": ("Time the link was used.", "Thời điểm đã dùng liên kết."),
+    "email_verification_tokens.requested_ip": ("IP address that requested the e-mail (for the rate limit).", "Địa chỉ IP yêu cầu gửi thư (để giới hạn tần suất)."),
+    "lessons.sort_key": ("Order set by an administrator (FR-ADM-16); kept apart from order_index because the seed rewrites that at every start.", "Thứ tự do Quản trị viên đặt (FR-ADM-16); tách khỏi order_index vì seed ghi lại cột đó mỗi lần khởi động."),
+    "lessons.admin_meta": ("Title and objectives edited by an administrator (JSON); the seed re-applies them instead of overwriting (FR-ADM-14).", "Tiêu đề và mục tiêu do Quản trị viên sửa (JSON); seed áp lại thay vì ghi đè (FR-ADM-14)."),
+    "ai_summary_jobs.document_id": ("Uploaded document being summarised.", "Tài liệu tải lên đang được tóm tắt."),
+    "ai_summary_jobs.created_by": ("Administrator who started the job.", "Quản trị viên khởi tạo công việc."),
+    "ai_summary_jobs.pause_reason": ("Why the job paused, for example the daily Gemini limit; the next run continues from the unfinished part.", "Lý do tạm dừng, ví dụ hết hạn mức Gemini trong ngày; lần sau chạy tiếp từ phần dở."),
+    "ai_summary_jobs.parts": ("State of each part of the document (JSON).", "Trạng thái từng phần của tài liệu (JSON)."),
+    "ai_summary_jobs.skipped_pages": ("Pages skipped and the reason, for example unreadable scan (JSON).", "Các trang bị bỏ qua kèm lý do, ví dụ ảnh quét không đọc được (JSON)."),
+    "app_settings.key": ("Setting name (primary key); today only the AI on/off switch (ADR-036).", "Tên cài đặt (khóa chính); hiện chỉ có công tắc bật/tắt AI (ADR-036)."),
+    "app_settings.value": ("Setting value (JSON). The Gemini API key is never stored here, only in .env.", "Giá trị cài đặt (JSON). Khóa Gemini không lưu ở đây, chỉ ở .env."),
+    "app_settings.updated_by": ("Administrator who changed the setting.", "Quản trị viên đổi cài đặt."),
+    "media_files.filename": ("Original file name of the uploaded audio example.", "Tên file gốc của ví dụ âm thanh tải lên."),
+    "media_files.content_type": ("MIME type of the audio file.", "Kiểu MIME của file âm thanh."),
+    "media_files.size": ("File size in bytes (at most 5 MB).", "Dung lượng file tính bằng byte (tối đa 5 MB)."),
+    "media_files.data": ("The audio bytes, stored in the database so backups include them (FR-ADM-37).", "Nội dung âm thanh, lưu trong CSDL để sao lưu kèm theo (FR-ADM-37)."),
+    "media_files.created_by": ("Administrator who uploaded the file.", "Quản trị viên tải file lên."),
     # users
     "users.id": ("User id (UUID string).", "Mã người dùng (chuỗi UUID)."),
     "users.display_name": ("Name shown in the app.", "Tên hiển thị trong ứng dụng."),
@@ -291,6 +319,11 @@ TABLE_DESC: dict[str, tuple[str, str]] = {
     "content_revisions": ("Draft / published edits of lesson text and visibility.", "Bản sửa nháp / đã phát hành của chữ bài học và trạng thái ẩn hiện."),
     "admin_audit_log": ("Log of admin actions.", "Nhật ký thao tác của Admin."),
     "source_documents": ("Documents uploaded by admins for AI lesson drafts.", "Tài liệu Admin tải lên để AI soạn bài nháp."),
+    "password_reset_tokens": ("One-time links for the 'forgot password' flow.", "Liên kết dùng một lần cho luồng 'quên mật khẩu'."),
+    "email_verification_tokens": ("One-time links that verify a learner's e-mail.", "Liên kết dùng một lần để xác minh email người học."),
+    "ai_summary_jobs": ("Background jobs that summarise an uploaded document part by part.", "Công việc nền tóm tắt tài liệu tải lên theo từng phần."),
+    "app_settings": ("System settings changed by an administrator on the web.", "Cài đặt hệ thống do Quản trị viên đổi trên web."),
+    "media_files": ("Audio files uploaded for 'listening example' lesson blocks.", "File âm thanh tải lên cho khối bài 'ví dụ nghe'."),
     "ai_lesson_drafts": ("Lesson drafts written by Gemini, checked by the Music Engine.", "Bài học nháp do Gemini soạn, đã được Music Engine kiểm tra."),
 }
 
