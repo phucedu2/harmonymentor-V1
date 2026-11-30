@@ -8,6 +8,9 @@ graph G {
   "admin_audit_log" [shape=box, style=bold, fontsize=12];
   "source_documents" [shape=box, style=bold, fontsize=12];
   "ai_lesson_drafts" [shape=box, style=bold, fontsize=12];
+  "ai_summary_jobs" [shape=box, style=bold, fontsize=12];
+  "media_files" [shape=box, style=bold, fontsize=12];
+  "app_settings" [shape=box, style=bold, fontsize=12];
   "R_content_revisions_lessons_lesson_id" [shape=diamond, fontsize=9, width=0.9, height=0.5, label="revises"];
   "lessons" -- "R_content_revisions_lessons_lesson_id" [label="1"];
   "R_content_revisions_lessons_lesson_id" -- "content_revisions" [label="n"];
@@ -29,4 +32,16 @@ graph G {
   "R_ai_lesson_drafts_users_created_by" [shape=diamond, fontsize=9, width=0.9, height=0.5, label="drafts"];
   "users" -- "R_ai_lesson_drafts_users_created_by" [label="1"];
   "R_ai_lesson_drafts_users_created_by" -- "ai_lesson_drafts" [label="n"];
+  "R_ai_summary_jobs_source_documents_document_id" [shape=diamond, fontsize=9, width=0.9, height=0.5, label="has"];
+  "source_documents" -- "R_ai_summary_jobs_source_documents_document_id" [label="1"];
+  "R_ai_summary_jobs_source_documents_document_id" -- "ai_summary_jobs" [label="n"];
+  "R_ai_summary_jobs_users_created_by" [shape=diamond, fontsize=9, width=0.9, height=0.5, label="has"];
+  "users" -- "R_ai_summary_jobs_users_created_by" [label="1"];
+  "R_ai_summary_jobs_users_created_by" -- "ai_summary_jobs" [label="n"];
+  "R_media_files_users_created_by" [shape=diamond, fontsize=9, width=0.9, height=0.5, label="has"];
+  "users" -- "R_media_files_users_created_by" [label="1"];
+  "R_media_files_users_created_by" -- "media_files" [label="n"];
+  "R_app_settings_users_updated_by" [shape=diamond, fontsize=9, width=0.9, height=0.5, label="has"];
+  "users" -- "R_app_settings_users_updated_by" [label="1"];
+  "R_app_settings_users_updated_by" -- "app_settings" [label="n"];
 }

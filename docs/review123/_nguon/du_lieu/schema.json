@@ -145,6 +145,42 @@
     "default": null,
     "server_default": null,
     "onupdate": null
+   },
+   {
+    "name": "avatar_key",
+    "type": "VARCHAR(24)",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "password_changed_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "email_verified_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
    }
   ],
   "uniques": [],
@@ -227,6 +263,222 @@
     "index": false,
     "fk": [],
     "default": "utcnow()",
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "remember",
+    "type": "BOOLEAN",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": "True",
+    "server_default": "true",
+    "onupdate": null
+   },
+   {
+    "name": "session_started_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   }
+  ],
+  "uniques": [],
+  "checks": []
+ },
+ {
+  "name": "password_reset_tokens",
+  "columns": [
+   {
+    "name": "id",
+    "type": "VARCHAR(36)",
+    "pk": true,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "user_id",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": true,
+    "fk": [
+     [
+      "users.id",
+      "CASCADE"
+     ]
+    ],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "token_hash",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "nullable": false,
+    "unique": true,
+    "index": true,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": "utcnow()",
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "expires_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "used_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "requested_ip",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   }
+  ],
+  "uniques": [],
+  "checks": []
+ },
+ {
+  "name": "email_verification_tokens",
+  "columns": [
+   {
+    "name": "id",
+    "type": "VARCHAR(36)",
+    "pk": true,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "user_id",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": true,
+    "fk": [
+     [
+      "users.id",
+      "CASCADE"
+     ]
+    ],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "token_hash",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "nullable": false,
+    "unique": true,
+    "index": true,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": "utcnow()",
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "expires_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "used_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "requested_ip",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
     "server_default": null,
     "onupdate": null
    }
@@ -458,6 +710,42 @@
     "index": false,
     "fk": [],
     "default": "[]",
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "sort_key",
+    "type": "INTEGER",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "deleted_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "admin_meta",
+    "type": "JSON",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
     "server_default": null,
     "onupdate": null
    },
@@ -1059,16 +1347,16 @@
   ],
   "checks": [
    {
+    "name": "ck_exercise_versions_origin",
+    "sql": "snapshot_origin IN ('seed', 'git_history', 'missing')"
+   },
+   {
     "name": "ck_exercise_versions_snapshot",
     "sql": "snapshot_origin = 'missing' OR (kind IS NOT NULL AND prompt IS NOT NULL AND grading_strategy IS NOT NULL AND content_hash IS NOT NULL)"
    },
    {
     "name": "ck_exercise_versions_status",
     "sql": "status IN ('draft', 'published')"
-   },
-   {
-    "name": "ck_exercise_versions_origin",
-    "sql": "snapshot_origin IN ('seed', 'git_history', 'missing')"
    }
   ]
  },
@@ -1490,6 +1778,18 @@
    {
     "name": "provenance",
     "type": "JSON",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "deleted_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
     "pk": false,
     "nullable": true,
     "unique": false,
@@ -2929,12 +3229,12 @@
   "uniques": [],
   "checks": [
    {
-    "name": "ck_composition_tempo",
-    "sql": "tempo_bpm BETWEEN 60 AND 160"
-   },
-   {
     "name": "ck_composition_bars",
     "sql": "bars BETWEEN 4 AND 8"
+   },
+   {
+    "name": "ck_composition_tempo",
+    "sql": "tempo_bpm BETWEEN 60 AND 160"
    }
   ]
  },
@@ -3768,5 +4068,291 @@
     "sql": "status IN ('draft', 'published', 'rejected')"
    }
   ]
+ },
+ {
+  "name": "ai_summary_jobs",
+  "columns": [
+   {
+    "name": "id",
+    "type": "VARCHAR(36)",
+    "pk": true,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "document_id",
+    "type": "VARCHAR(36)",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": true,
+    "fk": [
+     [
+      "source_documents.id",
+      "CASCADE"
+     ]
+    ],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "created_by",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [
+     [
+      "users.id",
+      "SET NULL"
+     ]
+    ],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(12)",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": "'running'",
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "pause_reason",
+    "type": "VARCHAR(24)",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "parts",
+    "type": "JSON",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": "[]",
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "skipped_pages",
+    "type": "JSON",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": "[]",
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": "utcnow()",
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": "utcnow()",
+    "server_default": null,
+    "onupdate": "utcnow()"
+   }
+  ],
+  "uniques": [],
+  "checks": [
+   {
+    "name": "ck_ai_summary_jobs_status",
+    "sql": "status IN ('running', 'paused', 'done', 'cancelled')"
+   }
+  ]
+ },
+ {
+  "name": "app_settings",
+  "columns": [
+   {
+    "name": "key",
+    "type": "VARCHAR(64)",
+    "pk": true,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "value",
+    "type": "JSON",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": "{}",
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "updated_by",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [
+     [
+      "users.id",
+      "SET NULL"
+     ]
+    ],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": "utcnow()",
+    "server_default": null,
+    "onupdate": "utcnow()"
+   }
+  ],
+  "uniques": [],
+  "checks": []
+ },
+ {
+  "name": "media_files",
+  "columns": [
+   {
+    "name": "id",
+    "type": "VARCHAR(64)",
+    "pk": true,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "filename",
+    "type": "VARCHAR(200)",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "content_type",
+    "type": "VARCHAR(60)",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "size",
+    "type": "INTEGER",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "data",
+    "type": "BYTEA",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "created_by",
+    "type": "VARCHAR(64)",
+    "pk": false,
+    "nullable": true,
+    "unique": false,
+    "index": false,
+    "fk": [
+     [
+      "users.id",
+      "SET NULL"
+     ]
+    ],
+    "default": null,
+    "server_default": null,
+    "onupdate": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP WITH TIME ZONE",
+    "pk": false,
+    "nullable": false,
+    "unique": false,
+    "index": false,
+    "fk": [],
+    "default": "utcnow()",
+    "server_default": null,
+    "onupdate": null
+   }
+  ],
+  "uniques": [],
+  "checks": []
  }
 ]

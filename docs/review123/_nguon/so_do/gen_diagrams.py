@@ -40,19 +40,20 @@ GROUPS = [
         "users", "refresh_tokens", "skills", "skill_prerequisites", "lessons", "lesson_blocks", "source_works",
         "lesson_sources", "exercises", "exercise_versions", "attempts", "attempt_errors", "lesson_progress",
         "review_items", "review_states", "review_attempts", "practice_attempts", "mastery_states",
-        "mastery_events", "placement_results"]),
+        "mastery_events", "placement_results", "password_reset_tokens", "email_verification_tokens"]),
     ("ai", "AI Tutor & Recommendation (AI Tutor và gợi ý)", [
         "recommendation_logs", "chat_sessions", "chat_messages", "chat_feedback"]),
     ("lab", "Harmony Lab", ["composition_projects", "chord_events", "drum_events"]),
     ("admin", "Administration (Quản trị)", [
-        "content_revisions", "admin_audit_log", "source_documents", "ai_lesson_drafts"]),
+        "content_revisions", "admin_audit_log", "source_documents", "ai_lesson_drafts", "ai_summary_jobs",
+        "media_files", "app_settings"]),
 ]
 LEARNING_CONTENT = ["skills", "skill_prerequisites", "lessons", "lesson_blocks", "source_works", "lesson_sources",
                     "exercises", "exercise_versions", "review_items"]
 LEARNING_ACTIVITY = ["users", "refresh_tokens", "exercise_versions", "attempts", "attempt_errors", "lessons", "lesson_progress",
                      "review_items", "review_states", "review_attempts", "practice_attempts", "skills", "mastery_states",
-                     "mastery_events", "placement_results"]
-assert sorted(sum((g[2] for g in GROUPS), [])) == sorted(TABLES), "nhóm bảng phải phủ đúng 31 bảng trong models"
+                     "mastery_events", "placement_results", "password_reset_tokens", "email_verification_tokens"]
+assert sorted(sum((g[2] for g in GROUPS), [])) == sorted(TABLES), "nhóm bảng phải phủ đúng mọi bảng trong models"
 
 
 def render(name: str, src: str, engine: str = "dot") -> None:
@@ -77,16 +78,18 @@ def q(s: str) -> str:
 def dfd_context() -> None:
     s = head(extra=", layout=dot, rankdir=LR, nodesep=0.35, ranksep=1.6")
     s += '  P0 [shape=circle, width=2.1, fixedsize=true, label="' + tv("0\\nHarmonyMentor AI\\nSystem") + '"];\n'
-    for n, lab in [("G", "Guest"), ("L", "Learner"), ("A", "Admin"), ("GM", "Google Gemini API\\n(external AI service)")]:
+    for n, lab in [("G", "Guest"), ("L", "Learner"), ("A", "Admin"), ("GM", "Google Gemini API\\n(external AI service)"),
+                   ("MB", "Mail server\\n(Gmail SMTP or Mailpit)")]:
         s += f'  {n} [shape=box, width=1.6, label="{tv(lab)}"];\n'
     flows = [
-        ("G", "P0", "Register / login data"), ("P0", "G", "Home page, curriculum,\\nJWT + refresh cookie"),
-        ("L", "P0", "Answers, piano input, flashcard answers,\\ngoal text, chat questions, chord grids"),
+        ("G", "P0", "Register / login / forgot-password data"), ("P0", "G", "Home page, curriculum,\\nJWT + refresh cookie"),
+        ("L", "P0", "Answers, piano / microphone input, flashcard answers,\\ngoal text, chat questions, chord grids"),
         ("P0", "L", "Grading result + error code, explanation,\\nmastery, review queue, recommendations,\\ncited AI answers, backing track"),
-        ("A", "P0", "Lesson text edits, publish / hide,\\nuser lock, uploaded documents"),
+        ("A", "P0", "Lesson, question, card, skill and audio edits,\\nAI switches, uploaded documents"),
         ("P0", "A", "Statistics, audit log,\\nAI lesson drafts with Engine flags"),
         ("P0", "GM", "Question, last 6 messages, lesson chunks,\\nweak skills, error code (no e-mail / name / id)"),
         ("GM", "P0", "JSON answer + citations\\n(checked by Music Engine)"),
+        ("P0", "MB", "Verification / reset / password-changed e-mails\\n(one-time links, never a password)"),
     ]
     s += "  {rank=same; G; L; A;}\n"
     for a, b, lab in flows:
@@ -113,15 +116,21 @@ def dfd_level1() -> None:
     # (1) auth/router.py, auth/service.py, auth/login_limiter.py, admin/ (users)
     dfd("dfd_l1_auth",
         [("P1", "1.0\nRegister"), ("P2", "2.0\nLogin +\ntemporary lock"), ("P3", "3.0\nRefresh /\nlogout"),
-         ("P4", "4.0\nProfile &\nrole check"), ("P5", "5.0\nManage users\n(admin)")],
-        [("U", "Guest / Learner"), ("A", "Admin")],
-        [("D1", "users"), ("D2", "refresh_tokens"), ("R1", "Redis login_fail:ip|email"), ("D20", "admin_audit_log")],
+         ("P4", "4.0\nProfile &\nrole check"), ("P5", "5.0\nManage users\n(admin)"),
+         ("P22", "22.0\nForgot / reset /\nchange password"), ("P23", "23.0\nVerify e-mail")],
+        [("U", "Guest / Learner"), ("A", "Admin"), ("MB", "Mail server")],
+        [("D1", "users"), ("D2", "refresh_tokens"), ("R1", "Redis login_fail:ip|email"), ("D20", "admin_audit_log"),
+         ("D21", "password_reset_tokens"), ("D22", "email_verification_tokens")],
         [("U", "P1", "name, e-mail, password"), ("P1", "D1", "new user (bcrypt hash)"), ("P1", "U", "access JWT"),
          ("U", "P2", "e-mail, password"), ("P2", "R1", "count failures"), ("R1", "P2", "locked seconds"),
          ("D1", "P2", "hashed_password, role"), ("P2", "D2", "refresh token hash"), ("P2", "U", "JWT / 401 / 429"),
          ("U", "P3", "refresh cookie"), ("D2", "P3", "valid token"), ("P3", "U", "new JWT"),
          ("U", "P4", "Bearer JWT"), ("D1", "P4", "user row"), ("P4", "U", "profile / 403"),
-         ("A", "P5", "lock / unlock"), ("P5", "D1", "is_active"), ("P5", "D20", "action log")])
+         ("A", "P5", "lock / unlock"), ("P5", "D1", "is_active"), ("P5", "D20", "action log"),
+         ("U", "P22", "e-mail / new password"), ("P22", "D21", "token hash (SHA-256), 30 min"), ("P22", "MB", "reset link"),
+         ("D21", "P22", "valid, unused token"), ("P22", "D1", "new hash, password_changed_at"), ("P22", "D2", "revoke old sessions"),
+         ("P1", "D22", "token hash (24 h)"), ("P1", "MB", "verification link"), ("U", "P23", "link token"),
+         ("D22", "P23", "valid token"), ("P23", "D1", "email_verified_at")])
     # (2) services/learning_service.py, grading_service.py, mastery_service.py, review_scheduler.py, practice, placement
     dfd("dfd_l1_learning",
         [("P6", "6.0\nView lessons"), ("P7", "7.0\nSubmit answer\n(Music Engine)"), ("P8", "8.0\nUpdate EMA\nmastery"),
@@ -154,17 +163,22 @@ def dfd_level1() -> None:
     # (4) composition/, api/composition (projects), admin/ (lessons, stats, ai drafts)
     dfd("dfd_l1_lab_admin",
         [("P17", "17.0\nSuggest &\narrange chords"), ("P18", "18.0\nSave / open\nproject"), ("P19", "19.0\nEdit & publish\nlesson text"),
-         ("P20", "20.0\nStatistics"), ("P21", "21.0\nAI lesson\ndraft")],
+         ("P20", "20.0\nStatistics"), ("P21", "21.0\nAI lesson\ndraft + gate"),
+         ("P24", "24.0\nManage lessons,\nquestions, cards,\naudio, skills"), ("P25", "25.0\nAI switches\n+ daily budget")],
         [("L", "Learner"), ("A", "Admin"), ("GM", "Google Gemini")],
         [("D15", "composition_projects"), ("D16", "chord_events, drum_events"), ("D3", "lessons, lesson_blocks"),
-         ("D17", "content_revisions"), ("D20", "admin_audit_log"), ("D18", "source_documents"), ("D19", "ai_lesson_drafts"),
-         ("D5", "attempts (is_test = false)")],
+         ("D17", "content_revisions"), ("D20", "admin_audit_log"), ("D18", "source_documents"),
+         ("D19", "ai_lesson_drafts, ai_summary_jobs"), ("D5", "attempts (is_test = false)"),
+         ("D4", "exercises, exercise_versions, review_items"), ("D23", "media_files"), ("D24", "app_settings")],
         [("L", "P17", "key, chord grid, style, energy"), ("P17", "L", "suggestions, voicings, backing track"),
          ("L", "P18", "project"), ("P18", "D15", "header, form, mix"), ("P18", "D16", "events in beats"), ("D15", "P18", "own projects only"),
          ("A", "P19", "block text"), ("P19", "D17", "draft / published revision"), ("D3", "P19", "original block"),
          ("P19", "D20", "action"), ("D5", "P20", "attempts, reviews"), ("P20", "A", "charts, funnel"),
          ("A", "P21", "PDF / DOCX / text + source"), ("P21", "D18", "pages, relevance"), ("P21", "GM", "selected pages"),
-         ("GM", "P21", "draft JSON"), ("P21", "D19", "draft + Engine report"), ("P21", "D3", "publish (admin click)")])
+         ("GM", "P21", "draft JSON"), ("P21", "D19", "draft + Engine report"), ("P21", "D3", "publish (admin click)"),
+         ("A", "P24", "create / sort / hide / restore, templates, files"), ("P24", "D3", "lessons, blocks (soft delete)"),
+         ("P24", "D4", "new question version / retired"), ("P24", "D23", "mp3 / wav (max 5 MB)"), ("P24", "D20", "action"),
+         ("A", "P25", "AI on/off, per-feature switches"), ("P25", "D24", "settings"), ("D24", "P21", "allowed? budget left?")])
 
 
 # ---------------------------------------------------------------------------------------------- ERD (Chen)
@@ -268,12 +282,13 @@ def sitemap() -> None:
     s += '  node [shape=box, style=rounded, fontsize=10];\n'
     nodes = {
         "root": "/  Home (public)", "login": "/dang-nhap  Login", "reg": "/dang-ky  Register", "nf": "*  404 Not found",
+        "fp": "/quen-mat-khau  Forgot password", "rp": "/dat-lai-mat-khau  Reset password", "vm": "/xac-minh-email  Verify e-mail",
         "prog": "/#chuong-trinh  Curriculum", "feat": "/#tinh-nang  Features",
         "app": "/app  Dashboard\\n[login required]", "hoc": "/app/hoc  Lessons", "bai": "/app/hoc?bai=L01  Lesson runner",
         "lt": "/app/luyen-tap  Practice", "td": "/app/tien-do  Progress & flashcards", "quiz": "/app/quiz  Skill quiz",
         "comp": "/app/composition  Harmony Lab", "hs": "/app/ho-so  Profile", "kt": "/app/kiem-tra-dau-vao  Placement test",
         "ai": "AI Tutor drawer\\n(on every /app page)", "adm": "/admin  Administration\\n[role = admin, else 403]",
-        "t1": "Tab: Statistics", "t2": "Tab: Lessons (edit, preview,\\npublish, history, hide)", "t3": "Tab: AI lesson drafts",
+        "t1": "Tab: Statistics", "t2": "Tab: Lessons (create, sort, edit, preview,\\nquestions, cards, audio, hide / restore)", "t3": "Tab: AI lesson drafts",
         "t4": "Tab: Users (lock / unlock)",
     }
     for k, v in nodes.items():
@@ -282,7 +297,7 @@ def sitemap() -> None:
         s += f'  {k} [label="{tv(v)}"{extra}];\n'
     for a, b in [("root", "login"), ("root", "reg"), ("root", "prog"), ("root", "feat"), ("root", "nf"), ("login", "app"),
                  ("reg", "kt"), ("root", "app"), ("app", "hoc"), ("hoc", "bai"), ("app", "lt"), ("app", "td"), ("app", "quiz"),
-                 ("app", "comp"), ("app", "hs"), ("app", "kt"), ("app", "ai"), ("login", "adm"), ("adm", "t1"), ("adm", "t2"),
+                 ("app", "comp"), ("app", "hs"), ("app", "kt"), ("app", "ai"), ("login", "adm"), ("login", "fp"), ("fp", "rp"), ("reg", "vm"), ("adm", "t1"), ("adm", "t2"),
                  ("adm", "t3"), ("adm", "t4")]:
         s += f"  {a} -> {b};\n"
     render("sitemap", s + "}\n")
@@ -368,6 +383,24 @@ def algorithms() -> None:
          ("d3", "fb", "No"), ("d3", "p", "Yes"), ("p", "llm", ""), ("llm", "c", ""), ("c", "d4", ""), ("d4", "sv", "Yes"),
          ("d4", "d5", "No"), ("d5", "p", "No (retry)"), ("d5", "rule", "Yes"), ("rule", "sv", ""), ("fb", "sv", ""), ("g", "sv", ""),
          ("ot", "sv", ""), ("gen", "sv", ""), ("o1", "sv", ""), ("sv", "o", ""), ("o", "e", ""), ("o0", "e", "")])
+    # admin/ai_job.py (plan_parts, nodes Retrieve → Generate → Validate → Dedup → Flags), admin/relevance/gate.py, admin/ai_review.py
+    flow("alg_5_ai_soan_bai", [
+        ("s", "start", "Start"), ("i", "io", "Input PDF / DOCX / MD / TXT (max 10 MB)\nor pasted text + source + consent"),
+        ("x", "proc", "Extract text page by page\n(OCR for scanned pages)"), ("d1", "dec", "Music-theory relevance\nscore (lexicon + e5)?"),
+        ("o1", "io", "Reject: not music theory"), ("w", "proc", "Waits for the admin to approve\nthe document"),
+        ("pl", "proc", "Plan parts by chapter (max 15 pages each);\nskip cover, contents, references"),
+        ("rt", "proc", "Retrieve what the site already teaches\n(lessons, drafts, questions)"),
+        ("g", "proc", "Gemini writes JSON (retry once if broken);\n429 per minute: wait, then continue"),
+        ("v", "proc", "Validate schema and pages;\nMusic Engine scans every note / chord / interval"),
+        ("dd", "proc", "Drop blocks too similar to existing lessons\n(with their questions)"),
+        ("fl", "proc", "Flags: low grounding, verbatim copy,\nmentions of figures, vocabulary floor"),
+        ("d2", "dec", "Anything new left?"), ("o2", "io", "No draft for this part"),
+        ("sv", "proc", "Save draft + Engine report\n(AI never publishes)"),
+        ("o3", "io", "Admin reviews, ticks every flag,\nclicks Publish"), ("e", "start", "End")],
+        [("s", "i", ""), ("i", "x", ""), ("x", "d1", ""), ("d1", "o1", "< 0.35"), ("d1", "w", "0.35 to < 0.60"), ("d1", "pl", ">= 0.60"),
+         ("w", "pl", ""), ("pl", "rt", ""), ("rt", "g", ""), ("g", "v", ""), ("v", "dd", ""), ("dd", "fl", ""), ("fl", "d2", ""),
+         ("d2", "o2", "No"), ("d2", "sv", "Yes"), ("sv", "o3", ""), ("o1", "e", ""), ("o2", "e", ""), ("o3", "e", "")])
+
 
 
 def main() -> None:

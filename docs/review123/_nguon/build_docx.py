@@ -37,7 +37,11 @@ import noi_dung as ND  # noqa: E402
 
 # --vi: bản thuần tiếng Việt (chữ thường, không in nghiêng xám), dùng phần vi của mọi cặp (en, vi) và dich_vi.py
 VI = "--vi" in sys.argv
+# --en: English-only edition for the submission package (no Vietnamese second lines). Default stays bilingual.
+EN = "--en" in sys.argv
+SHOW_VI = not VI and not EN
 OUT = HERE.parent / ("eProject_Sem-II_HarmonyMentor_Review01_02_03_TiengViet.docx" if VI
+                     else "eProject_Sem-II_HarmonyMentor_Review01_02_03_EN.docx" if EN
                      else "eProject_Sem-II_HarmonyMentor_Review01_02_03.docx")
 PNG = HERE / "so_do" / ("png_vi" if VI else "png")
 ANH = HERE / "anh"
@@ -345,7 +349,7 @@ class Doc:
         if VI:
             text = vi or dich_vi.T(en)
         else:
-            text = f"{en} ({vi})" if vi else en
+            text = f"{en} ({vi})" if vi and SHOW_VI else en
         p = self.d.add_paragraph(text, style=f"Heading {level}")
         if toc and level <= 2:
             self.headings.append((level, text))
@@ -364,7 +368,7 @@ class Doc:
         if bold_lead:
             run_font(q.add_run(bold_lead + " "), bold=True, size=size)
         run_font(q.add_run(en), size=size)
-        if vi:
+        if vi and SHOW_VI:
             q.paragraph_format.space_after = Pt(0)
             v = self.d.add_paragraph()
             v.alignment = align
@@ -379,7 +383,7 @@ class Doc:
         q.alignment = WD_ALIGN_PARAGRAPH.LEFT
         pf = q.paragraph_format
         pf.left_indent, pf.first_line_indent = Cm(1.2), Cm(-0.6)
-        pf.space_after = Pt(0 if vi and not VI else 2)
+        pf.space_after = Pt(0 if vi and SHOW_VI else 2)
         run_font(q.add_run("✓\t"), font="Segoe UI Symbol", size=10)
         pf.tab_stops.add_tab_stop(Cm(1.2))
         if VI:
@@ -390,7 +394,7 @@ class Doc:
         if lead:
             run_font(q.add_run(lead + " "), bold=True)
         q.add_run(en)
-        if vi:
+        if vi and SHOW_VI:
             v = self.d.add_paragraph()
             v.alignment = WD_ALIGN_PARAGRAPH.LEFT
             v.paragraph_format.left_indent = Cm(1.2)
@@ -452,7 +456,7 @@ class Doc:
                 run_font(p.add_run(vi or dich_vi.T(en)), size=size, bold=bold)
                 return
             run_font(p.add_run(en), size=size, bold=bold)
-            if vi:
+            if vi and SHOW_VI:
                 q = cell.add_paragraph()
                 q.paragraph_format.space_after = Pt(0)
                 q.paragraph_format.line_spacing = 1.0
@@ -483,7 +487,8 @@ class Doc:
                 run_font(c.add_run(f"Hình {self.fig}. {vi}"), bold=True, size=10)
             else:
                 run_font(c.add_run(f"Figure {self.fig}. {en}"), bold=True, size=10)
-                run_font(c.add_run(f"  (Hình {self.fig}. {vi})"), italic=True, color=GREY, size=10)
+                if SHOW_VI:
+                    run_font(c.add_run(f"  (Hình {self.fig}. {vi})"), italic=True, color=GREY, size=10)
         return q
 
     def anchor_behind(self, p, path, x_cm, y_cm, w_cm, h_cm):
@@ -560,7 +565,7 @@ def cover(D: Doc):
         q = D.d.add_paragraph()
         q.alignment = WD_ALIGN_PARAGRAPH.CENTER
         run_font(q.add_run(L(en, vi)), size=14, bold=True)
-        if not VI:
+        if SHOW_VI:
             v = D.d.add_paragraph()
             v.alignment = WD_ALIGN_PARAGRAPH.CENTER
             run_font(v.add_run(vi), size=12, italic=True, color=GREY)
@@ -612,7 +617,7 @@ def certificate(D: Doc):
     p = D.d.add_paragraph()
     D.anchor_behind(p, MAU / "khung_hoa_van.png", 1.2, 1.2, 18.6, 25.7)
     run_font(p.add_run(L("This is to certify that", "Chứng nhận rằng")), size=17)
-    if not VI:
+    if SHOW_VI:
         run_font(D.d.add_paragraph().add_run("(Chứng nhận rằng)"), size=10, italic=True, color=GREY)
     for _ in range(3):
         q = D.d.add_paragraph()
@@ -622,7 +627,7 @@ def certificate(D: Doc):
         blank_run(q, "_" * 42, size=13)
     D.d.add_paragraph()
     run_font(D.d.add_paragraph().add_run(L("Have successfully Designed & Developed", "Đã thiết kế và xây dựng thành công")), size=15)
-    if not VI:
+    if SHOW_VI:
         run_font(D.d.add_paragraph().add_run("(Đã thiết kế và xây dựng thành công)"), size=10, italic=True, color=GREY)
     q = D.d.add_paragraph()
     q.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -633,7 +638,7 @@ def certificate(D: Doc):
     for _ in range(3):
         D.d.add_paragraph()
     run_font(D.d.add_paragraph().add_run(L("Submitted by:", "Giảng viên hướng dẫn:")), size=15)
-    if not VI:
+    if SHOW_VI:
         run_font(D.d.add_paragraph().add_run("(Giảng viên hướng dẫn)"), size=10, italic=True, color=GREY)
     q = D.d.add_paragraph()
     q.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -704,7 +709,7 @@ def divider(D: Doc, title, vi, forms):
     D.headings.append((1, title))
     v = D.d.add_paragraph()
     v.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    if not VI:
+    if SHOW_VI:
         run_font(v.add_run(vi), size=13, italic=True, color=GREY)
     D.d.add_paragraph()
     for f in forms:

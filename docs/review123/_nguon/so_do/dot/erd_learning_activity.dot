@@ -17,6 +17,8 @@ graph G {
   "mastery_states" [shape=box, style=bold, fontsize=12];
   "mastery_events" [shape=box, style=bold, fontsize=12];
   "placement_results" [shape=box, style=bold, fontsize=12];
+  "password_reset_tokens" [shape=box, style=bold, fontsize=12];
+  "email_verification_tokens" [shape=box, style=bold, fontsize=12];
   "R_refresh_tokens_users_user_id" [shape=diamond, fontsize=9, width=0.9, height=0.5, label="owns"];
   "users" -- "R_refresh_tokens_users_user_id" [label="1"];
   "R_refresh_tokens_users_user_id" -- "refresh_tokens" [label="n"];
@@ -68,4 +70,10 @@ graph G {
   "R_placement_results_users_user_id" [shape=diamond, fontsize=9, width=0.9, height=0.5, label="takes"];
   "users" -- "R_placement_results_users_user_id" [label="1"];
   "R_placement_results_users_user_id" -- "placement_results" [label="1"];
+  "R_password_reset_tokens_users_user_id" [shape=diamond, fontsize=9, width=0.9, height=0.5, label="has"];
+  "users" -- "R_password_reset_tokens_users_user_id" [label="1"];
+  "R_password_reset_tokens_users_user_id" -- "password_reset_tokens" [label="n"];
+  "R_email_verification_tokens_users_user_id" [shape=diamond, fontsize=9, width=0.9, height=0.5, label="has"];
+  "users" -- "R_email_verification_tokens_users_user_id" [label="1"];
+  "R_email_verification_tokens_users_user_id" -- "email_verification_tokens" [label="n"];
 }
