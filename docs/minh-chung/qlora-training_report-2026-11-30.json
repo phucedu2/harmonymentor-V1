@@ -1,0 +1,337 @@
+{
+  "assistant_mask_preflight": {
+    "train": [
+      {
+        "tokens": 822,
+        "assistant_tokens": 64
+      },
+      {
+        "tokens": 926,
+        "assistant_tokens": 67
+      },
+      {
+        "tokens": 939,
+        "assistant_tokens": 80
+      },
+      {
+        "tokens": 716,
+        "assistant_tokens": 59
+      },
+      {
+        "tokens": 818,
+        "assistant_tokens": 73
+      },
+      {
+        "tokens": 850,
+        "assistant_tokens": 79
+      },
+      {
+        "tokens": 826,
+        "assistant_tokens": 66
+      },
+      {
+        "tokens": 903,
+        "assistant_tokens": 78
+      },
+      {
+        "tokens": 975,
+        "assistant_tokens": 99
+      },
+      {
+        "tokens": 953,
+        "assistant_tokens": 94
+      },
+      {
+        "tokens": 915,
+        "assistant_tokens": 89
+      },
+      {
+        "tokens": 1039,
+        "assistant_tokens": 159
+      },
+      {
+        "tokens": 907,
+        "assistant_tokens": 90
+      },
+      {
+        "tokens": 940,
+        "assistant_tokens": 86
+      },
+      {
+        "tokens": 1059,
+        "assistant_tokens": 128
+      },
+      {
+        "tokens": 991,
+        "assistant_tokens": 109
+      },
+      {
+        "tokens": 985,
+        "assistant_tokens": 108
+      },
+      {
+        "tokens": 943,
+        "assistant_tokens": 84
+      },
+      {
+        "tokens": 939,
+        "assistant_tokens": 92
+      },
+      {
+        "tokens": 1033,
+        "assistant_tokens": 112
+      },
+      {
+        "tokens": 792,
+        "assistant_tokens": 68
+      },
+      {
+        "tokens": 1110,
+        "assistant_tokens": 188
+      },
+      {
+        "tokens": 816,
+        "assistant_tokens": 91
+      },
+      {
+        "tokens": 953,
+        "assistant_tokens": 75
+      },
+      {
+        "tokens": 949,
+        "assistant_tokens": 69
+      },
+      {
+        "tokens": 962,
+        "assistant_tokens": 78
+      },
+      {
+        "tokens": 1011,
+        "assistant_tokens": 110
+      },
+      {
+        "tokens": 862,
+        "assistant_tokens": 88
+      },
+      {
+        "tokens": 891,
+        "assistant_tokens": 73
+      },
+      {
+        "tokens": 898,
+        "assistant_tokens": 75
+      },
+      {
+        "tokens": 1092,
+        "assistant_tokens": 113
+      },
+      {
+        "tokens": 896,
+        "assistant_tokens": 91
+      },
+      {
+        "tokens": 888,
+        "assistant_tokens": 80
+      },
+      {
+        "tokens": 713,
+        "assistant_tokens": 55
+      },
+      {
+        "tokens": 711,
+        "assistant_tokens": 55
+      },
+      {
+        "tokens": 720,
+        "assistant_tokens": 54
+      },
+      {
+        "tokens": 703,
+        "assistant_tokens": 48
+      },
+      {
+        "tokens": 708,
+        "assistant_tokens": 46
+      },
+      {
+        "tokens": 727,
+        "assistant_tokens": 59
+      },
+      {
+        "tokens": 705,
+        "assistant_tokens": 45
+      },
+      {
+        "tokens": 709,
+        "assistant_tokens": 50
+      },
+      {
+        "tokens": 822,
+        "assistant_tokens": 67
+      },
+      {
+        "tokens": 831,
+        "assistant_tokens": 72
+      },
+      {
+        "tokens": 721,
+        "assistant_tokens": 62
+      },
+      {
+        "tokens": 865,
+        "assistant_tokens": 88
+      },
+      {
+        "tokens": 721,
+        "assistant_tokens": 62
+      },
+      {
+        "tokens": 724,
+        "assistant_tokens": 64
+      },
+      {
+        "tokens": 721,
+        "assistant_tokens": 62
+      },
+      {
+        "tokens": 841,
+        "assistant_tokens": 65
+      },
+      {
+        "tokens": 844,
+        "assistant_tokens": 67
+      }
+    ],
+    "dev": [
+      {
+        "tokens": 843,
+        "assistant_tokens": 76
+      },
+      {
+        "tokens": 843,
+        "assistant_tokens": 76
+      },
+      {
+        "tokens": 599,
+        "assistant_tokens": 67
+      },
+      {
+        "tokens": 603,
+        "assistant_tokens": 69
+      },
+      {
+        "tokens": 602,
+        "assistant_tokens": 68
+      },
+      {
+        "tokens": 504,
+        "assistant_tokens": 64
+      },
+      {
+        "tokens": 885,
+        "assistant_tokens": 86
+      },
+      {
+        "tokens": 867,
+        "assistant_tokens": 80
+      },
+      {
+        "tokens": 846,
+        "assistant_tokens": 85
+      },
+      {
+        "tokens": 934,
+        "assistant_tokens": 74
+      },
+      {
+        "tokens": 728,
+        "assistant_tokens": 49
+      },
+      {
+        "tokens": 716,
+        "assistant_tokens": 56
+      },
+      {
+        "tokens": 723,
+        "assistant_tokens": 60
+      },
+      {
+        "tokens": 720,
+        "assistant_tokens": 58
+      }
+    ]
+  },
+  "collator_label_preflight": {
+    "train": 50,
+    "dev": 14
+  },
+  "library_versions": {
+    "torch": "2.8.0+cu128",
+    "transformers": "5.17.0",
+    "trl": "1.14.2",
+    "peft": "0.21.3",
+    "unsloth": "2026.11.7",
+    "datasets": "4.8.5",
+    "bitsandbytes": "0.50.2"
+  },
+  "resolved_model_revision": "7744afa8566e264af1a92a806d8d9aae00cc7c78",
+  "resolved_tokenizer_revision": null,
+  "base_model": "unsloth/Qwen3-4B-Instruct-2507-unsloth-bnb-4bit",
+  "train_examples": 50,
+  "dev_examples": 14,
+  "dataset_manifest": {
+    "counts": {
+      "train": 50,
+      "dev": 14,
+      "test": 2
+    },
+    "total": 66,
+    "groups": 36,
+    "demo_or_unapproved": 0,
+    "source_ids": [
+      "HM-ORIGINAL-CONTEXT-DRAFT-V1",
+      "HM-ORIGINAL-SYNTHETIC-STEP6-V1",
+      "HM-STEP5-AC-CANDIDATE",
+      "HM-STEP9-NEW-DEV-INTERNAL"
+    ],
+    "created_utc": "2026-11-30T02:02:41.685772+00:00",
+    "input_sha256": "f5e5d77e397e59ec1880d3ab170a4d53fcf5d47802711479f36165a85c84c537",
+    "outputs_sha256": {
+      "train": "b70b91c1577d87d805ce04c104f58e23a8239f3339b6af47ca75a9faa6dfd44b",
+      "dev": "0a241d50056f013b1d140d99e591b366ad76a9a5ab4013a765b04286e7223435",
+      "test": "09b4f1bf8a52487c34b1013e0d3f6e629f5bcccfc64e780bde6ab2a16b06e5ec"
+    },
+    "engine_verified": true,
+    "production_ready": true,
+    "warning": null
+  },
+  "train_loss": 0.4645922545875822,
+  "dev_metrics": {
+    "eval_loss": 0.3451553285121918,
+    "eval_runtime": 4.6672,
+    "eval_samples_per_second": 3.0,
+    "eval_steps_per_second": 3.0,
+    "epoch": 4.0
+  },
+  "seed": 20261116,
+  "hyperparameters": {
+    "data_dir": "<đường dẫn máy Thắng, đã ẩn>",
+    "output": "<đường dẫn máy Thắng, đã ẩn>",
+    "model": "unsloth/Qwen3-4B-Instruct-2507-unsloth-bnb-4bit",
+    "model_revision": "7744afa8566e264af1a92a806d8d9aae00cc7c78",
+    "epochs": 4.0,
+    "max_seq_length": 1792,
+    "max_steps": -1,
+    "learning_rate": 0.00015,
+    "seed": 20261116,
+    "allow_demo": false,
+    "smoke_no_save": false,
+    "verified_snapshot_root": "<đường dẫn máy Thắng, đã ẩn>"
+  },
+  "cuda_device": "NVIDIA GeForce RTX 3060",
+  "created_utc": "2026-11-30T02:08:08.365093+00:00",
+  "optimizer_steps": 28,
+  "verified_local_revision": "7744afa8566e264af1a92a806d8d9aae00cc7c78",
+  "adapter_saved": true,
+  "warning": null
+}
