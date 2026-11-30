@@ -113,6 +113,16 @@ jobs:
           done
           (cd out && sha256sum *.tar.gz | tee SHA256SUMS.txt && ls -l)
           docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep harmonymentor
+      - name: Record the real package versions and image sizes (used by the design document)
+        run: |
+          VERSION="${{ inputs.version || '1.0.0' }}"
+          {
+            echo "## images"; docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep -E 'harmonymentor|pgvector|redis|qdrant|mailpit'
+            echo "## python"; docker run --rm --entrypoint python ghcr.io/phucedu2/harmonymentor-api:$VERSION --version
+            echo "## pip freeze"; docker run --rm --entrypoint pip ghcr.io/phucedu2/harmonymentor-api:$VERSION freeze
+            echo "## tesseract"; docker run --rm --entrypoint tesseract ghcr.io/phucedu2/harmonymentor-api:$VERSION --version 2>&1 | head -1
+            echo "## alembic head"; docker compose -f docker-compose.release.yml exec -T api alembic -c alembic.ini current
+          } | tee out/VERSIONS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: harmonymentor-images-offline
