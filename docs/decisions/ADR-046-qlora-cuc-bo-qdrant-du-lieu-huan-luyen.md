@@ -11,7 +11,7 @@ Thắng thêm bộ khởi đầu huấn luyện (`data/hm_training/`, `scripts/a
 3. **Dữ liệu huấn luyện**: `examples.step8-approved-54.jsonl` (54 câu đã duyệt, chia 50 train / 14 dev / 2 test theo `group_id`). Bản `examples.demo.jsonl` chưa duyệt, không dùng làm bằng chứng độ chính xác.
 
 ## Đã chốt (Phúc trả lời 30/11/2026)
-- **Duyệt dữ liệu**: Đạt đã duyệt 54 câu. Ngày duyệt và nguồn, bản quyền từng câu (`source_manifest`): `[Thắng/Đạt điền ngày]`.
+- **Duyệt dữ liệu**: Đạt đã duyệt 54 câu ngày 10/11/2026 (theo Phúc xác nhận 30/11). Nguồn, bản quyền từng câu (`source_manifest`): `[Thắng điền]`.
 - **Chất lượng trả lời chưa đo**: báo cáo huấn luyện của Thắng chưa có kết quả nào cho biết chatbot trả lời tốt hơn. Loss thấp không chứng minh trả lời đúng. Vì vậy AI Tutor **mặc định vẫn dùng Gemini**; QLoRA chỉ là tùy chọn thử nghiệm cho tới khi có số đo so với Gemini trên 14 dev / 2 test.
 - **Kết quả huấn luyện** (theo ảnh Thắng gửi, sẽ thay bằng số từ `training_report.json` khi có): 50 train / 14 dev / 2 test, validator và kiểm Music Engine đạt; 28 bước (4 epoch), khoảng 4,5 phút trên RTX 3060; mô hình gốc `unsloth/Qwen3-4B-Instruct-2507-unsloth-bnb-4bit` (revision `7744afa8…`); loss train trung bình 0,4646; loss dev theo epoch 1, 2, 4: 0,4295 / 0,3569 / 0,3452. Ngày chạy và lệnh: `[chờ training_report.json từ Thắng]`.
 - **Dữ liệu đã chuẩn bị**: đã `git rm` `data/hm_training/step13-smoke-prepared` và `step14-isolated-smoke-prepared`, đúng hướng dẫn `docs/hm_training/HUONG_DAN.md` (không đưa dữ liệu huấn luyện đã chuẩn bị vào Git).
