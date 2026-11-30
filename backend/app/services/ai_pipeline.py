@@ -79,7 +79,8 @@ class RateLimit(Node):
     name = "rate_limit"
 
     def applies(self, ctx: Ctx) -> bool:
-        return ctx.pcfg.rate_limit_per_min > 0
+        # Không có người dùng (test gọi thẳng answer_question không cần CSDL) thì không có gì để đếm.
+        return ctx.pcfg.rate_limit_per_min > 0 and ctx.user is not None
 
     def run(self, ctx: Ctx) -> None:
         now, win, limit = time.monotonic(), _windows[ctx.user.id], ctx.pcfg.rate_limit_per_min
