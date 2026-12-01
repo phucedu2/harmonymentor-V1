@@ -13,6 +13,7 @@ PDF chỉ để tự kiểm (ghi vào thư mục tạm), không nộp.
 from __future__ import annotations
 
 import copy
+import os
 import json
 import re
 import subprocess
@@ -37,10 +38,14 @@ import noi_dung as ND  # noqa: E402
 
 # --vi: bản thuần tiếng Việt (chữ thường, không in nghiêng xám), dùng phần vi của mọi cặp (en, vi) và dich_vi.py
 VI = "--vi" in sys.argv
+# --en: English-only edition for the submission package (no Vietnamese second lines). Default stays bilingual.
+EN = "--en" in sys.argv
+SHOW_VI = not VI and not EN
 OUT = HERE.parent / ("eProject_Sem-II_HarmonyMentor_Review01_02_03_TiengViet.docx" if VI
+                     else "eProject_Sem-II_HarmonyMentor_Review01_02_03_EN.docx" if EN
                      else "eProject_Sem-II_HarmonyMentor_Review01_02_03.docx")
 PNG = HERE / "so_do" / ("png_vi" if VI else "png")
-ANH = HERE / "anh"
+ANH = Path(os.environ.get("HM_ANH_DIR", HERE / "anh"))
 MAU = HERE / "mau"
 SCHEMA = json.loads((HERE / "du_lieu" / "schema.json").read_text(encoding="utf-8"))
 TABLES = {t["name"]: t for t in SCHEMA}
@@ -98,6 +103,12 @@ def run_font(run, size=None, bold=None, italic=None, color=None, font=None):
     if color is not None:
         run.font.color.rgb = color
     return run
+
+
+MEMBERS = ["Trần Thiên Phúc", "Huỳnh Toàn Thắng", "Nguyễn Tiến Đạt"]
+SUPERVISOR = "Mr. TRƯƠNG THÀNH TRUNG"
+# Mã sinh viên do nhóm điền trong bản PDF chỉnh sửa ngày 20/11/2026, cùng thứ tự MEMBERS
+ROLL_NOS = ["STUDENT1708930", "STUDENT1707377", "STUDENT1706631"]
 
 
 def blank_run(p, text=BLANK, size=None, bold=None):
@@ -307,7 +318,7 @@ class Doc:
         self._small(t.cell(0, 1), L("Document Name:", "Tên tài liệu:"), DOCNAME_VI.get(docname, docname) if VI else docname)
         self._small(t.cell(0, 2), L(f"SWD/Form No.{form}/Ver1.0", f"SWD/Mẫu số {form}/Phiên bản 1.0"))
         self._small(t.cell(1, 0), L("Effective Date:", "Ngày hiệu lực:"), eff)
-        self._small(t.cell(1, 1), L("Version 1.0", "Phiên bản 1.0"))
+        self._small(t.cell(1, 1), L("Version 1.1", "Phiên bản 1.1"))
         self._small(t.cell(1, 2), L("Page No: ", "Trang: "), field_page=True)
         hdr.paragraphs[0].paragraph_format.space_after = Pt(0)
         # đoạn trống của header nằm trước bảng: dời xuống sau để bảng sát lề trên
@@ -331,7 +342,7 @@ class Doc:
                 run_font(blank_run(p, size=8), font=SMALL_FONT)
         put(0, 1, L("Prepared by (Student)", "Người lập (Sinh viên)"))
         put(0, 2, L("Approved by (Faculty)", "Người duyệt (Giảng viên)"))
-        put(1, 1, L("Project Group No: ", "Nhóm đồ án số: "), blank=True)
+        put(1, 1, L("Project Group No: 2", "Nhóm đồ án số: 2"))
         put(1, 2, "", blank=True)
         put(2, 0, L("Signature", "Chữ ký"), center=False)
         put(3, 0, L("Date", "Ngày"), center=False)
@@ -345,7 +356,7 @@ class Doc:
         if VI:
             text = vi or dich_vi.T(en)
         else:
-            text = f"{en} ({vi})" if vi else en
+            text = f"{en} ({vi})" if vi and SHOW_VI else en
         p = self.d.add_paragraph(text, style=f"Heading {level}")
         if toc and level <= 2:
             self.headings.append((level, text))
@@ -364,7 +375,7 @@ class Doc:
         if bold_lead:
             run_font(q.add_run(bold_lead + " "), bold=True, size=size)
         run_font(q.add_run(en), size=size)
-        if vi:
+        if vi and SHOW_VI:
             q.paragraph_format.space_after = Pt(0)
             v = self.d.add_paragraph()
             v.alignment = align
@@ -379,7 +390,7 @@ class Doc:
         q.alignment = WD_ALIGN_PARAGRAPH.LEFT
         pf = q.paragraph_format
         pf.left_indent, pf.first_line_indent = Cm(1.2), Cm(-0.6)
-        pf.space_after = Pt(0 if vi and not VI else 2)
+        pf.space_after = Pt(0 if vi and SHOW_VI else 2)
         run_font(q.add_run("✓\t"), font="Segoe UI Symbol", size=10)
         pf.tab_stops.add_tab_stop(Cm(1.2))
         if VI:
@@ -390,7 +401,7 @@ class Doc:
         if lead:
             run_font(q.add_run(lead + " "), bold=True)
         q.add_run(en)
-        if vi:
+        if vi and SHOW_VI:
             v = self.d.add_paragraph()
             v.alignment = WD_ALIGN_PARAGRAPH.LEFT
             v.paragraph_format.left_indent = Cm(1.2)
@@ -452,7 +463,7 @@ class Doc:
                 run_font(p.add_run(vi or dich_vi.T(en)), size=size, bold=bold)
                 return
             run_font(p.add_run(en), size=size, bold=bold)
-            if vi:
+            if vi and SHOW_VI:
                 q = cell.add_paragraph()
                 q.paragraph_format.space_after = Pt(0)
                 q.paragraph_format.line_spacing = 1.0
@@ -483,7 +494,8 @@ class Doc:
                 run_font(c.add_run(f"Hình {self.fig}. {vi}"), bold=True, size=10)
             else:
                 run_font(c.add_run(f"Figure {self.fig}. {en}"), bold=True, size=10)
-                run_font(c.add_run(f"  (Hình {self.fig}. {vi})"), italic=True, color=GREY, size=10)
+                if SHOW_VI:
+                    run_font(c.add_run(f"  (Hình {self.fig}. {vi})"), italic=True, color=GREY, size=10)
         return q
 
     def anchor_behind(self, p, path, x_cm, y_cm, w_cm, h_cm):
@@ -560,7 +572,7 @@ def cover(D: Doc):
         q = D.d.add_paragraph()
         q.alignment = WD_ALIGN_PARAGRAPH.CENTER
         run_font(q.add_run(L(en, vi)), size=14, bold=True)
-        if not VI:
+        if SHOW_VI:
             v = D.d.add_paragraph()
             v.alignment = WD_ALIGN_PARAGRAPH.CENTER
             run_font(v.add_run(vi), size=12, italic=True, color=GREY)
@@ -569,8 +581,8 @@ def cover(D: Doc):
     run_font(q.add_run(L("eProject Semester II – Review 01, 02, 03", "eProject Học kỳ II – Đánh giá lần 01, 02, 03")), size=12)
     for _ in range(4 if not VI else 5):
         D.d.add_paragraph()
-    info = [(L("Supervisor:", "Giảng viên hướng dẫn:"), None), (L("Semester:", "Học kỳ:"), "II"),
-            (L("Batch No:", "Khóa (Batch):"), "T3.2511.M0"), (L("Group No:", "Nhóm số:"), None)]
+    info = [(L("Supervisor:", "Giảng viên hướng dẫn:"), "Mr. TRƯƠNG THÀNH TRUNG"), (L("Semester:", "Học kỳ:"), "II"),
+            (L("Batch No:", "Khóa (Batch):"), "T3.2511.M0"), (L("Group No:", "Nhóm số:"), "2")]
     for lab, val in info:
         q = D.d.add_paragraph()
         q.paragraph_format.left_indent = Cm(1.5)
@@ -588,8 +600,8 @@ def cover(D: Doc):
         D._cell(t.cell(0, i), hd, size=11, bold=True)
     for r in range(1, 4):
         D._cell(t.cell(r, 0), f"{r}.", size=11)
-        D._cell(t.cell(r, 1), {"blank": True}, size=11)
-        D._cell(t.cell(r, 2), {"blank": True}, size=11)
+        D._cell(t.cell(r, 1), MEMBERS[r - 1], size=11)
+        D._cell(t.cell(r, 2), ROLL_NOS[r - 1], size=11)
     set_widths(t, [2.2, 6.5, 4.5])
     for _ in range(5):
         D.d.add_paragraph()
@@ -612,17 +624,17 @@ def certificate(D: Doc):
     p = D.d.add_paragraph()
     D.anchor_behind(p, MAU / "khung_hoa_van.png", 1.2, 1.2, 18.6, 25.7)
     run_font(p.add_run(L("This is to certify that", "Chứng nhận rằng")), size=17)
-    if not VI:
+    if SHOW_VI:
         run_font(D.d.add_paragraph().add_run("(Chứng nhận rằng)"), size=10, italic=True, color=GREY)
-    for _ in range(3):
+    for name in MEMBERS:
         q = D.d.add_paragraph()
         q.paragraph_format.left_indent = Cm(0.4)
         q.paragraph_format.space_after = Pt(9)
         run_font(q.add_run(L("Mr./Ms.  ", "Ông/Bà  ")), size=13, bold=True)
-        blank_run(q, "_" * 42, size=13)
+        run_font(q.add_run(name), size=13)
     D.d.add_paragraph()
     run_font(D.d.add_paragraph().add_run(L("Have successfully Designed & Developed", "Đã thiết kế và xây dựng thành công")), size=15)
-    if not VI:
+    if SHOW_VI:
         run_font(D.d.add_paragraph().add_run("(Đã thiết kế và xây dựng thành công)"), size=10, italic=True, color=GREY)
     q = D.d.add_paragraph()
     q.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -633,18 +645,18 @@ def certificate(D: Doc):
     for _ in range(3):
         D.d.add_paragraph()
     run_font(D.d.add_paragraph().add_run(L("Submitted by:", "Giảng viên hướng dẫn:")), size=15)
-    if not VI:
+    if SHOW_VI:
         run_font(D.d.add_paragraph().add_run("(Giảng viên hướng dẫn)"), size=10, italic=True, color=GREY)
     q = D.d.add_paragraph()
     q.alignment = WD_ALIGN_PARAGRAPH.CENTER
     run_font(q.add_run(L("Mr./Ms.  ", "Ông/Bà  ")), size=15, bold=True)
-    blank_run(q, "_" * 30, size=15)
+    run_font(q.add_run(SUPERVISOR.replace("Mr. ", "")), size=15)
     for _ in range(2):
         D.d.add_paragraph()
     run_font(D.d.add_paragraph().add_run(L("Date Of Issue:", "Ngày cấp:")), size=15)
     q = D.d.add_paragraph()
     q.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    blank_run(q, "_" * 28, size=13)
+    run_font(q.add_run("26/10/2026"), size=13)
     D.d.add_paragraph()
     run_font(D.d.add_paragraph().add_run(L("Authorized Signature:", "Chữ ký xác nhận:")), size=15)
     q = D.d.add_paragraph()
@@ -654,7 +666,7 @@ def certificate(D: Doc):
 
 def front_matter(D: Doc):
     D.section(header=False, margins=(2.5, 2.5, 2.2, 2.2))
-    p = D.d.add_paragraph(L("Content (Mục lục)", "Mục lục"), style="Heading 1")
+    p = D.d.add_paragraph(L("Table of Contents", "Mục lục"), style="Heading 1")
     D.toc()
     D.section(header=False, margins=(2.5, 2.5, 2.2, 2.2))
     D.h(1, "Acknowledge", "Lời cảm ơn")
@@ -663,26 +675,30 @@ def front_matter(D: Doc):
     q = D.d.add_paragraph()
     q.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     if VI:
-        run_font(q.add_run("Nhóm đặc biệt cảm ơn thầy/cô hướng dẫn "), size=11.5)
-        blank_run(q, "____________________", size=11.5)
+        run_font(q.add_run("Nhóm đặc biệt cảm ơn thầy hướng dẫn "), size=11.5)
+        run_font(q.add_run(SUPERVISOR.replace("Mr. ", "")), size=11.5)
         run_font(q.add_run(" đã hướng dẫn và góp ý thẳng thắn ở mỗi lần đánh giá."), size=11.5)
     else:
         run_font(q.add_run("We especially thank our supervisor, "), size=11.5)
-        blank_run(q, "____________________", size=11.5)
+        run_font(q.add_run(SUPERVISOR), size=11.5)
         run_font(q.add_run(", for the guidance and the honest feedback at every review."), size=11.5)
-        v = D.d.add_paragraph()
-        run_font(v.add_run("Nhóm đặc biệt cảm ơn thầy/cô hướng dẫn "), italic=True, color=GREY, size=11)
-        blank_run(v, "____________________", size=11)
-        run_font(v.add_run(" đã hướng dẫn và góp ý thẳng thắn ở mỗi lần review."), italic=True, color=GREY, size=11)
+        if SHOW_VI:
+            v = D.d.add_paragraph()
+            run_font(v.add_run("Nhóm đặc biệt cảm ơn thầy hướng dẫn "), italic=True, color=GREY, size=11)
+            run_font(v.add_run(SUPERVISOR.replace("Mr. ", "")), italic=True, color=GREY, size=11)
+            run_font(v.add_run(" đã hướng dẫn và góp ý thẳng thắn ở mỗi lần review."), italic=True, color=GREY, size=11)
     D.d.add_paragraph()
     q = D.d.add_paragraph()
     q.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     run_font(q.add_run(L("Project Group ", "Nhóm đồ án ")), italic=True)
-    blank_run(q, "____")
+    run_font(q.add_run("2"), italic=True)
     D.section(header=False, margins=(2.5, 2.5, 2.2, 2.2))
     D.h(1, "Synopsis", "Tóm tắt")
     for en, vi in ND.SYNOPSIS:
         D.p(en, vi)
+    D.h(1, "Revision History", "Lịch sử phiên bản")
+    D.table([("Version", "Phiên bản"), ("Effective date", "Ngày hiệu lực"), ("Scope of the change", "Nội dung thay đổi"), ("Source snapshot", "Bản mã nguồn")],
+            ND.REVISIONS, [1.8, 2.6, 9.4, 3.2], size=9)
 
 
 def divider(D: Doc, title, vi, forms):
@@ -704,7 +720,7 @@ def divider(D: Doc, title, vi, forms):
     D.headings.append((1, title))
     v = D.d.add_paragraph()
     v.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    if not VI:
+    if SHOW_VI:
         run_font(v.add_run(vi), size=13, italic=True, color=GREY)
     D.d.add_paragraph()
     for f in forms:
@@ -771,8 +787,7 @@ def crs(D: Doc):
         rows.append([str(i), {"rich": [
             (f"Given {given}", {"bold": True}),
             (f"when {when} then {then}", {"newpara": True}),
-            (f"Cho {g_vi}, khi {w_vi} thì {t_vi}.", {"newpara": True, "italic": True, "color": GREY, "size": 8.5}),
-        ]}, ev])
+        ] + ([(f"Cho {g_vi}, khi {w_vi} thì {t_vi}.", {"newpara": True, "italic": True, "color": GREY, "size": 8.5})] if SHOW_VI else [])}, ev])
     D.table(["S.N", ("Customer's Acceptance Criteria", "Tiêu chí nghiệm thu"), ("Proof", "Bằng chứng")],
             rows, [1.0, 12.4, 3.6], size=9)
     D.h(2, "2.4 Project Plan", "Kế hoạch dự án")
@@ -780,7 +795,7 @@ def crs(D: Doc):
     D.table([("Member", "Thành viên"), ("Responsibility (SRS Table 14)", "Trách nhiệm (SRS Bảng 14)")],
             ND.TEAM, [3.0, 14.0], size=9.5, first_col_bold=True)
     D.table(["No.", ("Part", "Phần việc"), ("Main owner", "Phụ trách chính"), ("Period / milestone", "Thời gian / mốc"),
-             ("Status at 17/11/2026", "Trạng thái 17/11/2026")], ND.PLAN, [1.0, 6.4, 2.6, 3.4, 3.6], size=9)
+             ("Status at 30/11/2026", "Trạng thái 30/11/2026")], ND.PLAN, [1.0, 6.4, 2.6, 3.4, 3.6], size=9)
     D.table([("Milestone", "Mốc"), ("Date", "Ngày"), ("Deliverable (SRS Table 13)", "Sản phẩm (SRS Bảng 13)"),
              ("Evidence in the repository", "Minh chứng trong repo")], ND.MILESTONES, [2.0, 2.4, 6.0, 6.6], size=9)
 
@@ -871,7 +886,7 @@ def table_design(D: Doc):
     D.section("05/TAB", "Table Design", ND.EFF["R02"])
     D.h(1, "Table Design", "Thiết kế bảng")
     D.p(*ND.TAB_INTRO)
-    D.h(2, "A. Table Design (31 tables)", "Thiết kế 31 bảng")
+    D.h(2, "A. Table Design (36 tables)", "Thiết kế 36 bảng")
     GROUPS_FOR_DOC = ND.GROUPS_FOR_DOC
     n = 0
     for gkey, gtitle, gvi, tables in GROUPS_FOR_DOC:
@@ -1010,6 +1025,14 @@ def task_sheet(D: Doc):
 
 
 # =============================================================================================== build
+def sources_appendix(D: Doc):
+    D.section(header=True, margins=(2.5, 2.5, 2.2, 2.2)) if False else None
+    D.h(1, "Appendix A. Sources of Numbers (SOURCES)", "Phụ lục A. Nguồn của các con số")
+    D.p(*ND.SOURCES_INTRO)
+    D.table([("Number", "Con số"), ("Value", "Giá trị"), ("How it was obtained", "Cách lấy"), ("Date", "Ngày")],
+            ND.SOURCES, [4.0, 3.4, 7.6, 2.0], size=8.5)
+
+
 def build(toc_pages=None) -> Doc:
     D = Doc(toc_pages)
     cover(D)
@@ -1032,6 +1055,7 @@ def build(toc_pages=None) -> Doc:
     testing(D)
     final_checklist(D)
     task_sheet(D)
+    sources_appendix(D)
     D.fill_toc()
     cp = D.d.core_properties
     cp.title = L("HarmonyMentor AI – eProject Semester II Review 01, 02, 03", "HarmonyMentor AI – eProject Học kỳ II, Đánh giá lần 01, 02, 03")

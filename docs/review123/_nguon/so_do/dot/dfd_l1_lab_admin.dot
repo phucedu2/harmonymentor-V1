@@ -15,7 +15,14 @@ lesson text"];
 Statistics"];
   P21 [shape=circle, width=1.25, fixedsize=true, fontsize=10, label="21.0
 AI lesson
-draft"];
+draft + gate"];
+  P24 [shape=circle, width=1.25, fixedsize=true, fontsize=10, label="24.0
+Manage lessons,
+questions, cards,
+audio, skills"];
+  P25 [shape=circle, width=1.25, fixedsize=true, fontsize=10, label="25.0
+AI switches
++ daily budget"];
   L [shape=box, label="Learner"];
   A [shape=box, label="Admin"];
   GM [shape=box, label="Google Gemini"];
@@ -25,8 +32,11 @@ draft"];
   D17 [shape=record, fontsize=10, label="{D17|content_revisions}"];
   D20 [shape=record, fontsize=10, label="{D20|admin_audit_log}"];
   D18 [shape=record, fontsize=10, label="{D18|source_documents}"];
-  D19 [shape=record, fontsize=10, label="{D19|ai_lesson_drafts}"];
+  D19 [shape=record, fontsize=10, label="{D19|ai_lesson_drafts, ai_summary_jobs}"];
   D5 [shape=record, fontsize=10, label="{D5|attempts (is_test = false)}"];
+  D4 [shape=record, fontsize=10, label="{D4|exercises, exercise_versions, review_items}"];
+  D23 [shape=record, fontsize=10, label="{D23|media_files}"];
+  D24 [shape=record, fontsize=10, label="{D24|app_settings}"];
   L -> P17 [label="key, chord grid, style, energy"];
   P17 -> L [label="suggestions, voicings, backing track"];
   L -> P18 [label="project"];
@@ -45,4 +55,12 @@ draft"];
   GM -> P21 [label="draft JSON"];
   P21 -> D19 [label="draft + Engine report"];
   P21 -> D3 [label="publish (admin click)"];
+  A -> P24 [label="create / sort / hide / restore, templates, files"];
+  P24 -> D3 [label="lessons, blocks (soft delete)"];
+  P24 -> D4 [label="new question version / retired"];
+  P24 -> D23 [label="mp3 / wav (max 5 MB)"];
+  P24 -> D20 [label="action"];
+  A -> P25 [label="AI on/off, per-feature switches"];
+  P25 -> D24 [label="settings"];
+  D24 -> P21 [label="allowed? budget left?"];
 }

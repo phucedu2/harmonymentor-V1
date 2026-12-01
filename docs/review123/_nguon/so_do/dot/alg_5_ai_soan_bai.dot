@@ -1,0 +1,54 @@
+digraph G {
+  graph [fontname="Liberation Serif", bgcolor=white, pad=0.2 , nodesep=0.35, ranksep=0.35];
+  node [fontname="Liberation Serif", fontsize=11, color=black];
+  edge [fontname="Liberation Serif", fontsize=9, color=black];
+  node [fontsize=10];
+  s [shape=ellipse, label="Start"];
+  i [shape=parallelogram, label="Input PDF / DOCX / MD / TXT (max 10 MB)
+or pasted text + source + consent"];
+  x [shape=box, label="Extract text page by page
+(OCR for scanned pages)"];
+  d1 [shape=diamond, label="Music-theory relevance
+score (lexicon + e5)?", margin=0.02];
+  o1 [shape=parallelogram, label="Reject: not music theory"];
+  w [shape=box, label="Waits for the admin to approve
+the document"];
+  pl [shape=box, label="Plan parts by chapter (max 15 pages each);
+skip cover, contents, references"];
+  rt [shape=box, label="Retrieve what the site already teaches
+(lessons, drafts, questions)"];
+  g [shape=box, label="Gemini writes JSON (retry once if broken);
+429 per minute: wait, then continue"];
+  v [shape=box, label="Validate schema and pages;
+Music Engine scans every note / chord / interval"];
+  dd [shape=box, label="Drop blocks too similar to existing lessons
+(with their questions)"];
+  fl [shape=box, label="Flags: low grounding, verbatim copy,
+mentions of figures, vocabulary floor"];
+  d2 [shape=diamond, label="Anything new left?", margin=0.02];
+  o2 [shape=parallelogram, label="No draft for this part"];
+  sv [shape=box, label="Save draft + Engine report
+(AI never publishes)"];
+  o3 [shape=parallelogram, label="Admin reviews, ticks every flag,
+clicks Publish"];
+  e [shape=ellipse, label="End"];
+  s -> i;
+  i -> x;
+  x -> d1;
+  d1 -> o1 [label="< 0.35"];
+  d1 -> w [label="0.35 to < 0.60"];
+  d1 -> pl [label=">= 0.60"];
+  w -> pl;
+  pl -> rt;
+  rt -> g;
+  g -> v;
+  v -> dd;
+  dd -> fl;
+  fl -> d2;
+  d2 -> o2 [label="No"];
+  d2 -> sv [label="Yes"];
+  sv -> o3;
+  o1 -> e;
+  o2 -> e;
+  o3 -> e;
+}

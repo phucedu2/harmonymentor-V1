@@ -7,13 +7,15 @@ digraph G {
   L [shape=box, width=1.6, label="Learner"];
   A [shape=box, width=1.6, label="Admin"];
   GM [shape=box, width=1.6, label="Google Gemini API\n(external AI service)"];
+  MB [shape=box, width=1.6, label="Mail server\n(Gmail SMTP or Mailpit)"];
   {rank=same; G; L; A;}
-  G -> P0 [label="Register / login data"];
+  G -> P0 [label="Register / login / forgot-password data"];
   P0 -> G [label="Home page, curriculum,\nJWT + refresh cookie"];
-  L -> P0 [label="Answers, piano input, flashcard answers,\ngoal text, chat questions, chord grids"];
+  L -> P0 [label="Answers, piano / microphone input, flashcard answers,\ngoal text, chat questions, chord grids"];
   P0 -> L [label="Grading result + error code, explanation,\nmastery, review queue, recommendations,\ncited AI answers, backing track"];
-  A -> P0 [label="Lesson text edits, publish / hide,\nuser lock, uploaded documents"];
+  A -> P0 [label="Lesson, question, card, skill and audio edits,\nAI switches, uploaded documents"];
   P0 -> A [label="Statistics, audit log,\nAI lesson drafts with Engine flags"];
   P0 -> GM [label="Question, last 6 messages, lesson chunks,\nweak skills, error code (no e-mail / name / id)"];
   GM -> P0 [label="JSON answer + citations\n(checked by Music Engine)"];
+  P0 -> MB [label="Verification / reset / password-changed e-mails\n(one-time links, never a password)"];
 }

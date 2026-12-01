@@ -2,6 +2,7 @@ GET /api/v1/engine/chord/{symbol} | legacy-engine | Get Chord
 GET /api/v1/engine/scale/{tonic} | legacy-engine | Get Scale
 GET /api/v1/engine/interval | legacy-engine | Get Interval
 GET /api/v1/engine/transpose | legacy-engine | Get Transpose
+GET /api/v1/engine/note-from-frequency | legacy-engine | Get Note From Frequency
 GET /api/v1/engine/key/{tonic} | legacy-engine | Get Key
 GET /api/v1/engine/diatonic/{tonic} | legacy-engine | Get Diatonic
 GET /api/v1/engine/roman | legacy-engine | Get Roman
@@ -28,6 +29,10 @@ GET /api/v1/music/lesson1/{root} | music | Lesson1 Theory
 POST /api/v1/practice/attempts | practice | Submit Practice
 GET /api/v1/practice/history | practice | Get Practice History
 GET /api/v1/practice/quiz | practice | Get Quiz
+POST /api/v1/practice/options | practice | Get Options
+GET /api/v1/practice/bank/skills | practice | Get Bank Skills
+GET /api/v1/practice/bank | practice | Get Bank
+POST /api/v1/practice/open-feedback | practice | Post Open Feedback
 GET /api/v1/composition/options | composition | Composition Options
 POST /api/v1/composition/suggestions | composition | Composition Suggestions
 POST /api/v1/composition/voicings | composition | Composition Voicings
@@ -45,27 +50,79 @@ POST /api/v1/auth/refresh | auth | Refresh
 POST /api/v1/auth/logout | auth | Logout
 GET /api/v1/me | auth | Read Me
 PATCH /api/v1/me | auth | Update Me
+POST /api/v1/auth/forgot-password | auth | Forgot Password
+POST /api/v1/auth/reset-password/check | auth | Reset Password Check
+POST /api/v1/auth/reset-password | auth | Reset Password
+POST /api/v1/auth/change-password | auth | Change Password
+POST /api/v1/auth/verify-email | auth | Verify Email
+POST /api/v1/auth/resend-verification | auth | Resend Verification
 GET /api/v1/admin/ping | admin | Admin Ping
 GET /api/v1/admin/lessons | admin | List Lessons
+POST /api/v1/admin/lessons | admin | Create Lesson
 GET /api/v1/admin/lessons/{lesson_id} | admin | Get Lesson
+DELETE /api/v1/admin/lessons/{lesson_id} | admin | Delete Lesson
+PUT /api/v1/admin/lessons/{lesson_id} | admin | Update Lesson Meta
 PUT /api/v1/admin/lessons/{lesson_id}/blocks/{block_id} | admin | Save Block Draft
+DELETE /api/v1/admin/lessons/{lesson_id}/blocks/{block_id} | admin | Delete Block
 GET /api/v1/admin/lessons/{lesson_id}/blocks/{block_id}/history | admin | Block History
 POST /api/v1/admin/lessons/{lesson_id}/blocks/{block_id}/restore | admin | Restore Block
 POST /api/v1/admin/revisions/{revision_id}/publish | admin | Publish Revision
 POST /api/v1/admin/lessons/{lesson_id}/visibility | admin | Lesson Visibility
+GET /api/v1/admin/skills | admin | List Skills
+POST /api/v1/admin/skills | admin | Create Skill
+PUT /api/v1/admin/skills/{skill_id} | admin | Update Skill
+DELETE /api/v1/admin/skills/{skill_id} | admin | Delete Skill
+PUT /api/v1/admin/skills/{skill_id}/thresholds | admin | Set Thresholds
+POST /api/v1/admin/skills/{skill_id}/prerequisites | admin | Add Prerequisite
+DELETE /api/v1/admin/skills/{skill_id}/prerequisites/{prerequisite_id} | admin | Remove Prerequisite
+GET /api/v1/admin/sources | admin | List Sources
+POST /api/v1/admin/sources | admin | Create Source
+PUT /api/v1/admin/sources/{source_id} | admin | Update Source
+POST /api/v1/admin/lessons/{lesson_id}/sources | admin | Link Source
+DELETE /api/v1/admin/lesson-sources/{link_id} | admin | Unlink Source
+POST /api/v1/admin/lessons/reorder | admin | Reorder Lessons
+POST /api/v1/admin/lessons/{lesson_id}/restore | admin | Restore Lesson
+POST /api/v1/admin/lessons/{lesson_id}/blocks | admin | Add Block
+POST /api/v1/admin/lessons/{lesson_id}/blocks/reorder | admin | Reorder Blocks
+GET /api/v1/admin/lessons/{lesson_id}/cards | admin | List Cards
+POST /api/v1/admin/lessons/{lesson_id}/cards | admin | Add Card
+PUT /api/v1/admin/cards/{card_id} | admin | Update Card
+DELETE /api/v1/admin/cards/{card_id} | admin | Delete Card
+GET /api/v1/admin/import/template | admin | Import Template
+POST /api/v1/admin/import | admin | Import Content
+GET /api/v1/admin/question-templates | admin | Question Template Catalogue
+POST /api/v1/admin/lessons/{lesson_id}/exercise-templates/preview | admin | Preview Template
+POST /api/v1/admin/lessons/{lesson_id}/exercise-templates | admin | Save Template
+POST /api/v1/admin/lessons/{lesson_id}/examples/chord | admin | Add Chord Example
+POST /api/v1/admin/lessons/{lesson_id}/examples/scale | admin | Add Scale Example
+POST /api/v1/admin/lessons/{lesson_id}/examples/audio | admin | Add Audio Example
+PUT /api/v1/admin/lessons/{lesson_id}/examples/{block_id} | admin | Update Example
+GET /api/v1/admin/lessons/{lesson_id}/exercises | admin | List Exercises
+POST /api/v1/admin/lessons/{lesson_id}/exercises | admin | Add Exercise
+PUT /api/v1/admin/exercises/{exercise_id} | admin | Update Exercise
+DELETE /api/v1/admin/exercises/{exercise_id} | admin | Retire Exercise
 GET /api/v1/admin/users | admin | List Users
 PATCH /api/v1/admin/users/{user_id} | admin | Patch User
 GET /api/v1/admin/stats | admin | Stats
 GET /api/v1/admin/audit | admin | Audit Log
+GET /api/v1/admin/ai/quality | admin | Ai Quality
 GET /api/v1/admin/ai/status | admin | Ai Status
+PUT /api/v1/admin/ai/switch | admin | Set Ai Switch
 POST /api/v1/admin/ai/documents | admin | Upload Document
 GET /api/v1/admin/ai/documents | admin | List Documents
 POST /api/v1/admin/ai/documents/text | admin | Paste Document
 POST /api/v1/admin/ai/documents/{doc_id}/review | admin | Review Document
 POST /api/v1/admin/ai/documents/{doc_id}/draft | admin | Make Draft
+POST /api/v1/admin/ai/documents/{doc_id}/summarize | admin | Summarize Document
+GET /api/v1/admin/ai/jobs | admin | List Jobs
+GET /api/v1/admin/ai/jobs/{job_id} | admin | Read Job
+POST /api/v1/admin/ai/jobs/{job_id}/resume | admin | Resume Job
+POST /api/v1/admin/ai/jobs/{job_id}/cancel | admin | Cancel Job
+POST /api/v1/admin/ai/drafts/{draft_id}/questions | admin | More Questions
 GET /api/v1/admin/ai/drafts | admin | List Drafts
 GET /api/v1/admin/ai/drafts/{draft_id} | admin | Get Draft
 PUT /api/v1/admin/ai/drafts/{draft_id} | admin | Edit Draft
+POST /api/v1/admin/ai/drafts/{draft_id}/fill-explanations | admin | Fill Draft Explanations
 POST /api/v1/admin/ai/drafts/{draft_id}/publish | admin | Publish Ai Draft
 POST /api/v1/admin/ai/drafts/{draft_id}/reject | admin | Reject Ai Draft
 GET /api/v1/me/mastery | ai-learning | My Mastery
@@ -82,4 +139,6 @@ GET /api/v1/chat/history/{session_id} | ai-tutor | History
 POST /api/v1/chat/message | ai-tutor | Message
 POST /api/v1/chat/explain-attempt | ai-tutor | Explain
 POST /api/v1/chat/messages/{message_id}/rating | ai-tutor | Rate
+GET /api/v1/me/predictions | ai-predict | My Predictions
+GET /api/v1/media/{media_id} | media | Get Media
 GET /health | system | Health

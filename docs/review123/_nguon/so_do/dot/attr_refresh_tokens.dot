@@ -15,4 +15,8 @@ graph G {
   E -- a4 [len=1.6];
   a5 [shape=ellipse, fontsize=14, margin="0.05,0.02", label="created_at"];
   E -- a5 [len=1.6];
+  a6 [shape=ellipse, fontsize=14, margin="0.05,0.02", label="remember"];
+  E -- a6 [len=1.6];
+  a7 [shape=ellipse, fontsize=14, margin="0.05,0.02", label="session_started_at"];
+  E -- a7 [len=1.6];
 }
