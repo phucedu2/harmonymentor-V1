@@ -107,6 +107,8 @@ def run_font(run, size=None, bold=None, italic=None, color=None, font=None):
 
 MEMBERS = ["Trần Thiên Phúc", "Huỳnh Toàn Thắng", "Nguyễn Tiến Đạt"]
 SUPERVISOR = "Mr. TRƯƠNG THÀNH TRUNG"
+# Mã sinh viên do nhóm điền trong bản PDF chỉnh sửa ngày 20/11/2026, cùng thứ tự MEMBERS
+ROLL_NOS = ["STUDENT1708930", "STUDENT1707377", "STUDENT1706631"]
 
 
 def blank_run(p, text=BLANK, size=None, bold=None):
@@ -599,7 +601,7 @@ def cover(D: Doc):
     for r in range(1, 4):
         D._cell(t.cell(r, 0), f"{r}.", size=11)
         D._cell(t.cell(r, 1), MEMBERS[r - 1], size=11)
-        D._cell(t.cell(r, 2), {"blank": True}, size=11)
+        D._cell(t.cell(r, 2), ROLL_NOS[r - 1], size=11)
     set_widths(t, [2.2, 6.5, 4.5])
     for _ in range(5):
         D.d.add_paragraph()
@@ -654,7 +656,7 @@ def certificate(D: Doc):
     run_font(D.d.add_paragraph().add_run(L("Date Of Issue:", "Ngày cấp:")), size=15)
     q = D.d.add_paragraph()
     q.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    blank_run(q, "_" * 28, size=13)
+    run_font(q.add_run("26/10/2026"), size=13)
     D.d.add_paragraph()
     run_font(D.d.add_paragraph().add_run(L("Authorized Signature:", "Chữ ký xác nhận:")), size=15)
     q = D.d.add_paragraph()

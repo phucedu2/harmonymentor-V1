@@ -4,8 +4,8 @@ Package: `eProject_Group2_HarmonyMentor`. Snapshot: commit b5a31b5. Hashes compu
 
 | ID | Item | File | Size | SHA-256 | Status | Signer / date |
 |:--|:--|:--|--:|:--|:--|:--|
-| D1 | Review 01/02/03 design document (EN, Word) | `01_Design_Review/D1_Review_01_02_03.docx` | 22.7 MB | `2438aabe81d56158d4ebfca452f488b6585d9bb624ee7de9cd014385142a9782` | Ready | TO FILL |
-| D1 | Review 01/02/03 design document (EN, PDF) | `01_Design_Review/D1_Review_01_02_03.pdf` | 9.6 MB | `8ac9f90c096eefd74a9c8efbc13c3eac48f2f7c72301e38d4a891dc7ace46454` | Ready | TO FILL |
+| D1 | Review 01/02/03 design document (EN, Word) | `01_Design_Review/D1_Review_01_02_03.docx` | 22.7 MB | `241053e64cffa8559af68ab573ffc81795cc90d0ac9c6bb5bc5432c43e1a31ad` | Ready | TO FILL |
+| D1 | Review 01/02/03 design document (EN, PDF) | `01_Design_Review/D1_Review_01_02_03.pdf` | 9.6 MB | `b63a94277e0fabc1a3454e6919c975c5ab798186bf2d6f591e0b2ca977214698` | Ready | TO FILL |
 | D2 | Business Analysis (Word) | `02_Business_Analysis/D2_Business_Analysis.docx` | 22 KB | `64111a8f5e0c9e9d38c544e899d36d923429757e4fb8ca0ce7a0c3c8495c2d4a` | Ready | TO FILL |
 | D2 | Business Analysis (PDF) | `02_Business_Analysis/D2_Business_Analysis.pdf` | 310 KB | `fabc80525a2c1c9cd23b56dedbf7ce3b2ca1d4a21285e2f8df31f2a5f9a8f521` | Ready | TO FILL |
 | D3 | User Guide (Word) | `03_User_Guide/D3_User_Guide.docx` | 5.0 MB | `8f55ca70bcc077693d0e21dca8be88f7658c909775e807243bb5ca85ae24aab4` | Ready | TO FILL |
@@ -28,7 +28,7 @@ Package: `eProject_Group2_HarmonyMentor`. Snapshot: commit b5a31b5. Hashes compu
 
 ## Items the group must fill before submitting
 
-- Student roll numbers, signatures and dates (yellow cells in the Review document and the Task Sheet).
+- Signatures and signing dates (roll numbers, group number and certificate issue date 26/10/2026 are already filled from the group's edited PDF of 20/11/2026).
 - Re-run and sign the manual test log (Form 11); the main tester is Đạt.
 - Real-Gemini screenshots (needs the key on Phúc's machine), if the group wants them in the User Guide.
 - Review the AI model cards (D7) and mark the labels that a second person has checked.
