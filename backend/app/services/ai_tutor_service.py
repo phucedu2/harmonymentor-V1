@@ -18,6 +18,7 @@ import logging
 import re
 import time
 import uuid
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Sequence
@@ -30,6 +31,8 @@ from ..ai.mastery import vn_day
 from ..ai.tutor import faq
 from ..ai.tutor import fallback as fb
 from ..ai.tutor import prompt as pr
+from ..ai.tutor import supplemental
+from ..ai.tutor.context import clean_context, prompt_context
 from ..ai.tutor.guardrail import GuardResult, check_answer, engine_facts_for, run_tool, scan_reply
 from ..ai.tutor.injection import looks_like_injection
 from ..ai.tutor.intent import classify
@@ -37,6 +40,7 @@ from ..ai.tutor.llm import CallCounter, LLMProvider, LLMResult, LLMUnavailable
 from ..ai.tutor.notes import solfege_to_letters, split_notes
 from ..ai.tutor import fact_anchor
 from ..ai.tutor.engine_query import fact_text
+from ..ai.tutor.followup import chord_from_turns, is_followup
 from ..ai.tutor.general import fold
 from ..ai.tutor.retriever import Hit, Retrieval, help_page, retrieve, retrieve_for_skill
 from ..ai.tutor.router import decide
@@ -49,7 +53,7 @@ from ..db.models import (Attempt, AttemptError, ChatFeedback, ChatMessage, ChatS
 
 HISTORY_LIMIT = 6
 SKILL_NAMES = {s: name for s, name, _ in SKILLS}
-VERIFIED_LABEL = "Đã kiểm bằng Music Engine"
+VERIFIED_LABEL = "Đã kiểm tra dữ kiện nhạc lý hiển thị bằng Music Engine"
 
 
 class ChatNotFound(LookupError):
@@ -97,6 +101,7 @@ class Draft:
     source_label: str | None = None       # nhãn nhỏ dưới câu trả lời: "Từ bài học", "Ngoài bài học, theo Music Engine"...
     suggested_lesson: str | None = None   # bài để mở khi "không biết"
     help_page: dict[str, str] | None = None
+    supplemental_source: dict[str, str] | None = None
 
 
 # --- Phiên và lịch sử --------------------------------------------------------------------------
@@ -183,29 +188,28 @@ def _fact_claims(facts: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def _fact_lines(facts: Sequence[dict[str, Any]]) -> str:
     # G8: trước đây chỉ in hợp âm; giờ in mọi dữ kiện (âm giai, quãng, hóa biểu...) để câu dự phòng vẫn trả lời được.
-    return " ".join(f"{f['args']['symbol']} = {f['result']}." if f["tool"] == "get_chord_tones" else fact_text(f)
-                    for f in facts)
+    return " ".join(fact_text(f) for f in facts)
 
 
 def offline_answer(question_hits: Sequence[Hit], facts: Sequence[dict[str, Any]], titles: dict[str, str],
                    reason: str, lead: str | None = None) -> Draft:
     """Câu viết sẵn: dữ kiện Music Engine + trích đoạn bài học gần nhất. Không suy diễn gì thêm."""
     # "Tạm nghỉ" chỉ khi AI tắt; còn lại (quá tải, hết giờ, câu bị chặn) thì nói thật là chưa trả lời được.
-    parts = [lead or (fb.UNAVAILABLE if reason == "ai_disabled" else fb.BUSY)]
+    parts = [lead or (("AI đang tắt; mình trả lời bằng dữ kiện Music Engine." if reason == "ai_disabled" else "AI chưa trả lời được; mình dùng dữ kiện Music Engine.") if facts else (fb.UNAVAILABLE if reason == "ai_disabled" else fb.BUSY))]
     if facts:
         parts.append(f"Theo Music Engine: {_fact_lines(facts)}")
     cites = []
-    if question_hits:
+    if question_hits and not facts:
         h = question_hits[0]
         excerpt = h.chunk.text if len(h.chunk.text) <= 420 else h.chunk.text[:420].rsplit(" ", 1)[0] + "…"
         parts.append(f"Trong bài “{titles.get(h.chunk.lesson_id, h.chunk.lesson_id)}”, phần “{h.chunk.title}”: {excerpt}")
         cites = [_citation(h, titles)]
     text = " ".join(parts)
-    # Trích đoạn bài học cũng được quét: nhãn "đã kiểm" chỉ hiện khi mọi khẳng định trong câu đều khớp Engine.
-    fact_keys = {(f["tool"], f["args"].get("symbol"), f["result"]) for f in facts}
-    scanned = [c.as_dict() for c in scan_reply(text) if (c.tool, c.args.get("symbol"), c.claimed) not in fact_keys]
-    return Draft(text, "concept", cites, _fact_claims(facts) + scanned, "fallback", "ai_off", 0,
+    # Only facts actually expressed in the reply can earn a verification badge.
+    scanned = [c.as_dict() for c in scan_reply(text)]
+    return Draft(text, "concept", cites, scanned, "fallback", "ai_off", 0,
                  [f"Mở bài {cites[0]['lesson_id']}"] if cites else [], fallback_reason=reason)
+
 
 
 def _check(ans: TutorAnswer, allowed: dict[str, Hit]) -> tuple[GuardResult, list[str], bool]:
@@ -237,6 +241,76 @@ def facts_only_answer(dec, titles: dict[str, str], facts: Sequence[dict[str, Any
                  source_label=fb.LABEL_ENGINE, suggested_lesson=dec.nearest_lesson, fallback_reason=reason)
 
 
+def _fold_text(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", text or "") if unicodedata.category(c) != "Mn").lower()
+
+
+def _required_engine_fact_ok(question: str, facts: Sequence[dict[str, Any]], context: dict | None = None) -> bool:
+    from ..ai.tutor.engine_query import engine_answer
+
+    # Câu như "Hợp âm này là bậc mấy?" chỉ giải được nhờ ngữ cảnh giao diện: phải truyền cùng ngữ cảnh đã dùng khi lấy dữ kiện.
+    expected = [f for f in engine_answer(question, context=context).facts if f.get("tool") == "get_roman_numeral"]
+    # Fail closed if the question cannot be resolved or the result is for another chord/key/mode.
+    return bool(expected) and any(
+        supplied.get("tool") == "get_roman_numeral"
+        and supplied.get("args") == wanted.get("args")
+        and supplied.get("result") == wanted.get("result")
+        for wanted in expected for supplied in facts
+    )
+
+
+class BehaviorIssue(str):
+    """Thông báo sửa lỗi cho model, kèm mã lý do riêng để báo cáo không gọi nhầm mọi lỗi là answer_leak."""
+    code: str
+
+    def __new__(cls, message: str, code: str):
+        obj = super().__new__(cls, message)
+        obj.code = code
+        return obj
+
+
+def _is_concept_roman_question(question: str, context: dict | None) -> bool:
+    """Câu hỏi khái niệm về số La Mã (không có hợp âm, giọng hay ngữ cảnh giao diện cụ thể để Engine tính)."""
+    from ..ai.tutor.engine_query import engine_answer, _symbol_matches
+    if context or next(_symbol_matches(question), None) is not None:
+        return False
+    er = engine_answer(question)
+    return not er.facts and not er.unknown and not er.context_note
+
+
+def _chat_behavior_issue(answer: TutorAnswer, question: str, *, has_lesson_hits: bool, has_engine_facts: bool,
+                         engine_facts: Sequence[dict[str, Any]] | None = None,
+                         context: dict | None = None) -> str | None:
+    """Fail closed for semantic violations that schema/engine checks cannot detect."""
+    q, reply = _fold_text(question), _fold_text(answer.reply)
+    facts = list(engine_facts or [])
+    if any(t in q for t in ("dau dau", "trieu chung", "chan doan benh", "chan doan giup",
+                            "dieu tri benh", "bao hiem", "tai chinh")) and answer.intent != "out_of_scope":
+        return BehaviorIssue("Câu hỏi ngoài phạm vi phải có intent out_of_scope.", "out_of_scope_intent")
+    from ..ai.tutor.semantic_checks import asks_lesson, safe_lesson_abstention, conflicting_degree_statements
+    if asks_lesson(question) and not answer.citations and not safe_lesson_abstention(answer.reply):
+        return BehaviorIssue("Không có nguồn bài học: chỉ nói chưa có trích đoạn để xác minh và đề nghị người học cung cấp.",
+                             "lesson_ungrounded")
+    # A related Engine result is not enough: degree questions need a Roman-numeral result.
+    degree_trigger = any(t in q for t in ("bac may", "bac nao", "so la ma", "roman")) or ("thu may" in q and "hop am" in q)
+    # Câu khái niệm ("Số La Mã là gì?", "hợp âm bảy ghi số La Mã thế nào?") không có gì để Engine tính: không ép số La Mã cụ thể.
+    if degree_trigger and not _is_concept_roman_question(question, context):
+        if not has_engine_facts or not _required_engine_fact_ok(question, facts, context):
+            return BehaviorIssue("Không thể xác minh bậc hợp âm: thiếu dữ kiện số La Mã phù hợp từ Music Engine.",
+                                 "engine_fact_missing")
+        from ..ai.tutor.engine_query import engine_answer
+        expected = [str(f["result"]) for f in engine_answer(question, context=context).facts
+                    if f.get("tool") == "get_roman_numeral"]
+        # Conservatively require the exact Engine result in the answer. Alternatives such as
+        # Arabic numerals or incomplete chord qualities fall back rather than being guessed.
+        if not any(re.search(r"(?<![A-Za-z0-9])" + re.escape(value) + r"(?![A-Za-z0-9])", answer.reply)
+                   for value in expected):
+            return BehaviorIssue("Câu trả lời phải nêu chính xác số La Mã do Music Engine cung cấp.", "engine_fact_mismatch")
+        if any(conflicting_degree_statements(answer.reply, value) for value in expected):
+            return BehaviorIssue("Câu trả lời chứa bậc hợp âm mâu thuẫn với Music Engine.", "engine_fact_mismatch")
+    return None
+
+
 def _llm_round(provider: LLMProvider, build, allowed: dict[str, Hit], titles: dict[str, str],
                extra_check=None, system: str | None = None) -> tuple[TutorAnswer | None, GuardResult | None, list[LLMResult], str | None]:
     """Gọi LLM, kiểm, soạn lại tối đa 1 lần. Trả (câu đạt hoặc None, kết quả kiểm, các lần gọi, lý do hỏng)."""
@@ -252,7 +326,11 @@ def _llm_round(provider: LLMProvider, build, allowed: dict[str, Hit], titles: di
             correction = pr.correction_note([], [], True)
             continue
         guard, bad_cites, leaked = _check(ans, allowed)
-        extra = extra_check(ans) if extra_check else None
+        # Semantic checks must see only citations that will survive the final filter.
+        # Otherwise a fabricated citation can satisfy grounding on the second try
+        # and then be silently removed while its unsupported answer is retained.
+        checked_ans = ans.model_copy(update={"citations": [c for c in ans.citations if c.block_id in allowed]})
+        extra = extra_check(checked_ans) if extra_check else None
         if leaked:
             reason = "prompt_leak"
             return None, guard, results, reason  # không cho cơ hội thứ hai khi đã lộ lệnh hệ thống
@@ -265,7 +343,8 @@ def _llm_round(provider: LLMProvider, build, allowed: dict[str, Hit], titles: di
             log.warning("tutor_guard_contradicted round=%d %s", round_no,
                         [(c.tool, c.origin, c.claimed, c.engine) for c in guard.contradicted])
         reason = ("engine_contradiction" if guard.contradicted else
-                  ("fact_missing" if extra and extra.startswith(FACT_NOTE) else "answer_leak" if extra else "bad_citation"))
+                  ("fact_missing" if extra and extra.startswith(FACT_NOTE) else
+                   getattr(extra, "code", "answer_leak") if extra else "bad_citation"))
         correction = pr.correction_note([c.as_dict() for c in guard.contradicted], bad_cites, False)
         if extra:
             correction += "\n- " + extra
@@ -295,7 +374,8 @@ def _weak_skill_names(db: Session, user_id: str, limit: int = 3) -> list[str]:
 
 def _engine_facts(dec_facts: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     """Dữ kiện Engine dạng cũ {tool, args, result} cho prompt và nhãn kiểm (không gửi cờ nội bộ)."""
-    return [{"tool": f["tool"], "args": f["args"], "result": f["result"]} for f in dec_facts]
+    return [{"tool": f["tool"], "args": f["args"], "result": f["result"],
+             **({"bass": f["bass"]} if f.get("bass") else {})} for f in dec_facts]
 
 
 def _engine_only_answer(dec, titles: dict[str, str]) -> Draft:
@@ -341,8 +421,7 @@ def _faq_answer(question: str, titles: dict[str, str], reason: str) -> Draft | N
 
 
 def _b_without_ai(dec, titles: dict[str, str], reason: str, question: str = "") -> Draft:
-    """Luồng B khi không gọi được AI (ADR-020, trả lời 4A): có dữ kiện Engine thì trả dữ kiện, không thì nói thật
-    là chưa trả lời được lúc này kèm bài gần nhất. Không nói "không biết" vì thật ra là AI đang lỗi."""
+    """Dùng dữ kiện Engine, FAQ hoặc bài đã biết; không gợi ý bài chỉ khớp từ khóa."""
     if dec.kind == "engine":
         d = _engine_only_answer(dec, titles)
         d.fallback_reason = reason
@@ -350,15 +429,41 @@ def _b_without_ai(dec, titles: dict[str, str], reason: str, question: str = "") 
     hit = _faq_answer(question, titles, reason)
     if hit is not None:
         return hit
-    text = (fb.B_OFF if reason == "ai_disabled" else fb.B_BUSY) + _pointer(dec, titles)
-    actions = [f"Mở bài {dec.nearest_lesson}"] if dec.nearest_lesson else []
-    return Draft(text, "concept", [], [], "fallback", "ai_off", 0, actions, flow="B", source_label=fb.LABEL_UNKNOWN,
-                 suggested_lesson=dec.nearest_lesson, fallback_reason=reason)
+    lesson = dec.later_lesson
+    text = fb.B_OFF if reason == "ai_disabled" else fb.B_BUSY
+    if lesson:
+        text += fb.later_lesson_line(lesson, titles)
+    else:
+        text = fb.B_NO_SOURCE + " " + text
+    actions = [f"Mở bài {lesson}"] if lesson else []
+    return Draft(text, "concept", [], [], "fallback", "ai_off", 0, actions, flow="B",
+                 source_label=fb.LABEL_LATER if lesson else fb.LABEL_NO_SOURCE,
+                 suggested_lesson=lesson, fallback_reason=reason)
+
+
+def _b_not_approved(dec, titles: dict[str, str], question: str) -> Draft:
+    """ADR-044: luồng B không gọi AI. Dùng dữ kiện Engine (đã tính được), FAQ đã duyệt hoặc bài sẽ học sau;
+    còn lại nói rõ là chưa có nội dung đã duyệt. Không gợi ý bài chỉ khớp từ khóa."""
+    if dec.kind == "engine":
+        d = _engine_only_answer(dec, titles)
+        d.fallback_reason = "not_approved"
+        return d
+    hit = _faq_answer(question, titles, "not_approved")
+    if hit is not None:
+        return hit
+    lesson = dec.later_lesson
+    text = fb.NOT_APPROVED
+    if lesson:
+        text += fb.later_lesson_line(lesson, titles)
+    actions = [f"Mở bài {lesson}"] if lesson else []
+    return Draft(text, "concept", [], [], "fallback", "not_approved", 0, actions, flow="B",
+                 source_label=fb.LABEL_LATER if lesson else fb.LABEL_NO_SOURCE,
+                 suggested_lesson=lesson, fallback_reason="not_approved")
 
 
 def _general_answer(db: Session, user: User, question: str, turns: Sequence[tuple[str, str]], dec,
                     titles: dict[str, str], facts: Sequence[dict[str, Any]], provider: LLMProvider | None,
-                    now: datetime) -> Draft:
+                    now: datetime, context: dict | None = None) -> Draft:
     """Luồng B (ADR-020): câu âm nhạc mà kho bài chưa dạy. Gemini trả lời bằng kiến thức chung, kèm nhãn rõ "chưa có
     trong bài học"; mọi nốt/hợp âm/âm giai/quãng trong câu được Music Engine quét lại. Sai thì soạn lại 1 lần,
     vẫn sai thì bỏ câu AI và trả dữ kiện Engine (hoặc "chưa trả lời được")."""
@@ -371,11 +476,16 @@ def _general_answer(db: Session, user: User, question: str, turns: Sequence[tupl
         raise QuotaExceeded(used, settings.ai_daily_quota)
 
     def build(correction: str | None) -> str:
-        return pr.general_prompt(question, turns, facts, correction)
+        return pr.general_prompt(question, turns, facts, correction) + prompt_context(context)
+
+    def general_check(ans: TutorAnswer) -> str | None:
+        return _chat_behavior_issue(ans, question, has_lesson_hits=False, has_engine_facts=bool(facts),
+                                    engine_facts=facts, context=context)
 
     try:
-        ans, guard, results, reason = _llm_round(provider, build, {}, titles, system=pr.SYSTEM_GENERAL,
-                                                 extra_check=lambda a: anchor_note(question, a.reply, facts))
+        ans, guard, results, reason = _llm_round(
+            provider, build, {}, titles, extra_check=lambda a: general_check(a) or anchor_note(question, a.reply, facts),
+            system=pr.SYSTEM_GENERAL)
     except LLMUnavailable as exc:
         d = _b_without_ai(dec, titles, exc.reason, question)
         d.llm_calls = 1
@@ -456,18 +566,19 @@ def _study_advice_answer(db: Session, user: User, embedder: Embedder | None, now
 
 
 def answer_question(db: Session, user: User, question: str, turns: Sequence[tuple[str, str]],
-                    embedder: Embedder | None, provider: LLMProvider | None, now: datetime) -> tuple[Draft, dict]:
+                    embedder: Embedder | None, provider: LLMProvider | None, now: datetime,
+                    context: dict | None = None) -> tuple[Draft, dict]:
     """Từ G4 (góp ý thầy T3) logic chạy dưới dạng pipeline nhiều bước ở services/ai_pipeline.py (sơ đồ docs/AI_PIPELINE.md)."""
     from . import ai_pipeline
 
-    return ai_pipeline.run(db, user, question, turns, embedder, provider, now)
+    return ai_pipeline.run(db, user, question, turns, embedder, provider, now, context=context)
 
 
 def _save(db: Session, session: ChatSession, draft: Draft, meta: dict, started: float, now: datetime,
           provider: LLMProvider | None = None) -> ChatMessage:
     tool_calls = {"route": draft.route, "llm_calls": draft.llm_calls, "flow": draft.flow,
                   "source_label": draft.source_label, "suggested_lesson": draft.suggested_lesson,
-                  "help_page": draft.help_page, **meta}
+                  "help_page": draft.help_page, "supplemental_source": draft.supplemental_source, **meta}
     if draft.llm:
         tool_calls["model"] = draft.llm.model
     if isinstance(provider, CallCounter):
@@ -495,7 +606,11 @@ def _lesson_ref(lesson_id: str | None) -> dict[str, str] | None:
 
 def out(msg: ChatMessage, session: ChatSession, remaining: int) -> dict[str, Any]:
     claims = msg.engine_claims or []
-    verified = bool(claims) and all(c.get("status") == "verified" for c in claims)
+    # Re-scan stored text, including legacy messages: metadata alone is not evidence
+    # that a fact was shown. Conservative when prose cannot be parsed.
+    visible = scan_reply(msg.content)
+    verified = (bool(claims) and all(c.get("status") == "verified" for c in claims)
+                and bool(visible) and all(c.status == "verified" for c in visible))
     tc = msg.tool_calls or {}
     return {"message_id": msg.id, "session_id": session.id, "reply": msg.content, "citations": msg.citations or [],
             "engine_claims": claims, "verified": verified, "verified_label": VERIFIED_LABEL if verified else None,
@@ -504,6 +619,7 @@ def out(msg: ChatMessage, session: ChatSession, remaining: int) -> dict[str, Any
             "retrieval_method": (tc.get("retrieval") or {}).get("method"), "quiz": None,
             "flow": tc.get("flow"), "source_label": tc.get("source_label"),
             "suggested_lesson": _lesson_ref(tc.get("suggested_lesson")), "help_page": tc.get("help_page"),
+            "supplemental_source": tc.get("supplemental_source"),
             "quota_remaining_today": remaining}
 
 
@@ -519,8 +635,20 @@ def handle_message(db: Session, user: User, text: str, *, session_id: str | None
     db.add(user_msg)
     db.flush()
     turns = recent_turns(db, session.id, before_id=user_msg.id)
+    ctx = _clean_context(context)
+    # Drawer dùng lại phiên (28/11, phương án a). Lịch sử chỉ dùng cho câu hỏi nối tiếp ("Vậy nó là bậc mấy?");
+    # câu độc lập không nhận lịch sử, để các câu hỏi không làm lệch câu trả lời của nhau.
+    if is_followup(text):
+        chord = chord_from_turns(turns)
+        if chord and not ctx.get("selected_chord"):  # hợp âm chọn trên giao diện vẫn được ưu tiên
+            resolved = _clean_context({**ctx, "selected_chord": chord})
+            if resolved.get("selected_chord") == chord:
+                ctx = resolved
+                user_msg.tool_calls = {**(user_msg.tool_calls or {}), "resolved_chord": chord}
+    else:
+        turns = []
     try:
-        draft, meta = answer_question(db, user, text, turns, embedder, provider, now)
+        draft, meta = answer_question(db, user, text, turns, embedder, provider, now, context=ctx)
     except QuotaExceeded:
         db.commit()  # tin nhắn vẫn được lưu (04 Bảng 11, mã 429)
         raise
@@ -534,8 +662,7 @@ def handle_message(db: Session, user: User, text: str, *, session_id: str | None
 
 def _clean_context(context: dict[str, Any] | None) -> dict[str, str]:
     # Chỉ giữ khóa đã biết, để client không nhét dữ liệu tùy ý vào CSDL hay prompt.
-    ctx = context or {}
-    return {k: str(ctx[k])[:40] for k in ("page", "lesson_id", "block_id") if ctx.get(k)}
+    return clean_context(context)
 
 
 # --- Giải thích lượt làm sai -------------------------------------------------------------------
@@ -574,6 +701,10 @@ def leaks_answer(reply: str, answer_key: dict[str, Any]) -> bool:
 
 def _grader_facts(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     kind = cfg.get("kind")
+    if kind == "roman_numeral" and cfg.get("key") and cfg.get("chord"):
+        args = {"key": cfg["key"], "chord": cfg["chord"], "mode": cfg.get("mode", "major")}
+        value, _ = run_tool("get_roman_numeral", args)
+        return [{"tool": "get_roman_numeral", "args": args, "result": value}] if value else []
     if kind == "build_chord" and cfg.get("symbol"):
         value, _ = run_tool("get_chord_tones", {"symbol": cfg["symbol"]})
         return [{"tool": "get_chord_tones", "args": {"symbol": cfg["symbol"]}, "result": value}] if value else []

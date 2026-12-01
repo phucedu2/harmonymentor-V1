@@ -193,6 +193,7 @@ def e2e_run(db, user, cases, embedder, provider_factory, label, live=False, paus
                      "cites": cites, "retrieved": sorted(retrieved), "llm_calls": getattr(provider, "calls", draft.llm_calls),
                      "ms": ms, "gold": c.get("blocks", []), "reply": draft.reply,
                      "contradicted": any(x.get("status") == "contradicted" for x in draft.claims),
+                     "label": draft.source_label,
                      "source": (meta.get("retrieval") or {}).get("source")})
     return {"label": label, "rows": rows, "metrics": e2e_metrics(rows)}
 
@@ -202,7 +203,10 @@ def e2e_metrics(rows):
     cite_total = sum(len(r["cites"]) for r in rows if r["flow"] == "A")
     cite_valid = sum(sum(b in r["retrieved"] for b in r["cites"]) for r in rows if r["flow"] == "A")
     answered = [r for r in by(*POSITIVE) if r["flow"] == "A"]
-    grounded = [r for r in answered if r["cites"] and all(b in r["retrieved"] for b in r["cites"]) and not r["contradicted"]]
+    # Gộp thang-music: câu chỉ có dữ kiện Engine ("Theo Music Engine") không gán nguồn bài học nhưng có căn cứ là
+    # Music Engine, nên vẫn tính là có căn cứ khi không bị Engine bác.
+    grounded = [r for r in answered if not r["contradicted"] and (
+        (r["cites"] and all(b in r["retrieved"] for b in r["cites"])) or (not r["cites"] and r.get("label") == "Theo Music Engine"))]
     brief = [r for r in by("offtopic") if r["route"] == "out_of_scope_brief"]
     steer_ok = [len(SENT.findall(r["reply"].split(" Mình là trợ lý âm nhạc")[0])) <= 2 for r in brief]
     return {

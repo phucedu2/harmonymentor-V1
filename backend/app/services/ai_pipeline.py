@@ -21,6 +21,9 @@ from ..ai.embedder import Embedder, EmbeddingUnavailable
 from ..ai.pipeline.core import Ctx, Node, Pipeline
 from ..ai.tutor import fallback as fb
 from ..ai.tutor import prompt as pr
+from ..ai.tutor import supplemental
+from ..ai.tutor.semantic_checks import asks_lesson
+from ..ai.tutor.context import clean_context, prompt_context
 from ..ai.tutor.chunker import Chunk, lesson_titles, split_sentences
 from ..ai.tutor.engine_query import engine_answer
 from ..ai.tutor.general import blocked, broad_music, fold
@@ -53,8 +56,9 @@ def _done(ctx: Ctx, draft: ts.Draft) -> None:
     ctx.done = True
 
 
-def _lesson_flow(d: ts.Draft) -> ts.Draft:
-    d.flow, d.source_label = "A", fb.LABEL_LESSON
+def _lesson_flow(d: ts.Draft, facts=()) -> ts.Draft:
+    # Gộp thang-music: có dữ kiện Engine thì nhãn "Theo Music Engine" (dữ kiện không gán nhầm là nguồn bài học).
+    d.flow, d.source_label = "A", ("Theo Music Engine" if facts else fb.LABEL_LESSON)
     return d
 
 
@@ -75,7 +79,8 @@ class RateLimit(Node):
     name = "rate_limit"
 
     def applies(self, ctx: Ctx) -> bool:
-        return ctx.pcfg.rate_limit_per_min > 0
+        # Không có người dùng (test gọi thẳng answer_question không cần CSDL) thì không có gì để đếm.
+        return ctx.pcfg.rate_limit_per_min > 0 and ctx.user is not None
 
     def run(self, ctx: Ctx) -> None:
         now, win, limit = time.monotonic(), _windows[ctx.user.id], ctx.pcfg.rate_limit_per_min
@@ -97,11 +102,12 @@ class Guard(Node):
         if looks_like_injection(q):
             return _done(ctx, ts.Draft(fb.INJECTION, "out_of_scope", [], [], "ok", "refused_injection", flow="C",
                                        source_label=fb.LABEL_REFUSE))
-        label, eng = classify_route(q), engine_answer(q)
+        label, eng = classify_route(q), engine_answer(q, context=ctx.context)
         ctx.set(label=label, eng=eng)
         th = _th(ctx.embedder)
         if (label.label == "ngoai_pham_vi" and label.confidence >= th["oos_conf"] and not eng.facts
-                and not broad_music(q) and not ts.is_study_advice(q)):
+                and not broad_music(q) and not ts.is_study_advice(q) and not asks_lesson(q)):
+            # Câu hỏi nói rõ về bài học/giáo trình thì thuộc phạm vi (ADR-044): để bộ định tuyến quyết, không chặn sớm.
             ctx.set(flow="C", dec=None, facts=[])
             ctx.meta["router"] = {"flow": "C", "kind": "refuse", "reason": "guard_label_out_of_scope",
                                   "label": {"label": label.label, "confidence": label.confidence}}
@@ -115,6 +121,22 @@ class StudyAdvice(Node):
 
     def run(self, ctx: Ctx) -> None:
         _done(ctx, ts._study_advice_answer(ctx.db, ctx.user, ctx.embedder, ctx.now))
+
+
+class Supplemental(Node):
+    """Câu có trong bộ trả lời bổ sung đã duyệt (ngoài giáo trình, có nguồn tham khảo): trả thẳng, không gọi LLM."""
+
+    name = "supplemental"
+
+    def applies(self, ctx: Ctx) -> bool:
+        return ctx.flow is None
+
+    def run(self, ctx: Ctx) -> None:
+        entry = supplemental.answer(ctx.question)
+        if entry is not None:
+            _done(ctx, ts.Draft(entry.reply, "concept", [], [], "ok", "supplemental", flow="B",
+                                source_label="Ngoài giáo trình · Nguồn tham khảo",
+                                supplemental_source={"title": entry.source_title, "url": entry.source_url}))
 
 
 # --- 2. Hiểu câu hỏi, viết lại, truy xuất, xếp hạng lại ----------------------------------------------------------------
@@ -278,6 +300,33 @@ class Route(Node):
         ctx.meta["engine"] = facts
 
 
+class ClarifyContext(Node):
+    """Câu như "Hợp âm này là bậc mấy?" thiếu giọng hoặc dạng thứ: hỏi lại thay vì đoán (context_note của Music Engine)."""
+
+    name = "clarify_context"
+
+    def applies(self, ctx: Ctx) -> bool:
+        return ctx.flow == "B" and ctx.dec is not None and bool(ctx.dec.engine.context_note)
+
+    def run(self, ctx: Ctx) -> None:
+        _done(ctx, ts.Draft(ctx.dec.engine.context_note, "concept", [], [], "ok", "clarify_context", flow="B",
+                            source_label=fb.LABEL_UNKNOWN))
+
+
+class FaqPriority(Node):
+    """FAQ đã duyệt khớp nguyên câu (không có dữ kiện Engine) được trả trước, cho cả luồng A lẫn B, không gọi LLM."""
+
+    name = "faq_priority"
+
+    def applies(self, ctx: Ctx) -> bool:
+        return ctx.flow in ("A", "B") and not ctx.facts
+
+    def run(self, ctx: Ctx) -> None:
+        hit = ts._faq_answer(ctx.question, ctx.titles, "faq_priority")
+        if hit is not None:
+            _done(ctx, hit)
+
+
 # --- 3. Nhánh trả lời không qua LLM kiểu A ------------------------------------------------------------------------------
 
 class Greeting(Node):
@@ -323,6 +372,9 @@ class OffTopic(Node):
 
     def run(self, ctx: Ctx) -> None:
         pc, provider, q = ctx.pcfg, ctx.provider, ctx.question
+        if asks_lesson(q):
+            # Hỏi về nội dung bài học mà kho không có đoạn nào: AI không được tự nói "bài học chưa có/có..." (ADR-044).
+            return _done(ctx, ts._b_not_approved(ctx.dec, ctx.titles, q) if ctx.dec is not None else self._refusal())
         if (pc.offtopic_mode != "brief" or provider is None or blocked(q)
                 or ts.global_budget_spent(ctx.db, ctx.now)
                 or ts._llm_rows_today(ctx.db, ctx.now, ctx.user.id) >= ts.settings.ai_daily_quota):
@@ -364,8 +416,10 @@ class General(Node):
         return ctx.flow == "B"
 
     def run(self, ctx: Ctx) -> None:
-        _done(ctx, ts._general_answer(ctx.db, ctx.user, ctx.question, ctx.turns, ctx.dec, ctx.titles, ctx.facts,
-                                      ctx.provider, ctx.now))
+        # Gộp thang-music: ADR-044 của Thắng thay ADR-020. Luồng B không gọi AI viết kiến thức chung; dùng dữ kiện
+        # Engine, FAQ đã duyệt hoặc nói rõ "chưa có nội dung đã duyệt". `_general_answer` còn trong ai_tutor_service
+        # để khôi phục ADR-020 nếu nhóm quyết định giữ.
+        _done(ctx, ts._b_not_approved(ctx.dec, ctx.titles, ctx.question))
 
 
 # --- 4. Luồng A: prompt → LLM → kiểm trích dẫn → kiểm an toàn (vòng soạn lại tối đa 1 lần) --------------------------------
@@ -381,10 +435,10 @@ class AnswerGate(Node):
         ctx.set(hits=hits, allowed={h.chunk.block_id: h for h in hits}, attempt=0, correction=None, results=[],
                 ans=None, accepted=False)
         if ctx.provider is None:
-            faq = ts._faq_answer(ctx.question, titles, "ai_disabled")
-            return _done(ctx, faq if faq is not None else _lesson_flow(ts.offline_answer(hits, facts, titles, "ai_disabled")))
+            faq = ts._faq_answer(ctx.question, titles, "ai_disabled") if not facts else None
+            return _done(ctx, faq if faq is not None else _lesson_flow(ts.offline_answer(hits, facts, titles, "ai_disabled"), facts))
         if ts.global_budget_spent(ctx.db, ctx.now):
-            return _done(ctx, _lesson_flow(ts.offline_answer(hits, facts, titles, "global_budget")))
+            return _done(ctx, _lesson_flow(ts.offline_answer(hits, facts, titles, "global_budget"), facts))
         used = ts._llm_rows_today(ctx.db, ctx.now, ctx.user.id)
         if used >= ts.settings.ai_daily_quota:
             raise ts.QuotaExceeded(used, ts.settings.ai_daily_quota)
@@ -399,7 +453,8 @@ class BuildPrompt(Node):
 
     def run(self, ctx: Ctx) -> None:
         ctx.set(prompt=pr.chat_prompt(ctx.question, ctx.hits, ctx.titles, ctx.turns, ctx.facts, ctx.user.goal_text,
-                                      ctx.weak, ctx.correction), attempt=ctx.attempt + 1)
+                                      ctx.weak, ctx.correction) + prompt_context(ctx.context),
+                attempt=ctx.attempt + 1)
 
 
 class CallLLM(Node):
@@ -412,7 +467,7 @@ class CallLLM(Node):
         try:
             ctx.results.append(ctx.provider.generate(pr.SYSTEM, ctx.prompt, LLM_SCHEMA))
         except LLMUnavailable as exc:
-            d = _lesson_flow(ts.offline_answer(ctx.hits, ctx.facts, ctx.titles, exc.reason))
+            d = _lesson_flow(ts.offline_answer(ctx.hits, ctx.facts, ctx.titles, exc.reason), ctx.facts)
             d.llm_calls = 1
             _done(ctx, d)
 
@@ -450,7 +505,7 @@ class Safety(Node):
     def _fail(self, ctx: Ctx, reason: str) -> None:
         # G8: AI hai lần liền không nêu đúng kết quả Engine thì trả kết quả Engine kèm đoạn bài (có trích dẫn, vẫn "từ bài học").
         lead = "Mình trả lời theo Music Engine và bài học nhé." if reason == "fact_missing" else None
-        d = _lesson_flow(ts.offline_answer(ctx.hits, ctx.facts, ctx.titles, reason or "invalid", lead=lead))
+        d = _lesson_flow(ts.offline_answer(ctx.hits, ctx.facts, ctx.titles, reason or "invalid", lead=lead), ctx.facts)
         d.llm_calls, d.llm = len(ctx.results), ctx.results[-1]
         _done(ctx, d)
 
@@ -464,13 +519,21 @@ class Safety(Node):
             if pr.CANARY in ans.reply:
                 return self._fail(ctx, "prompt_leak")      # đã lộ lệnh hệ thống: không cho cơ hội thứ hai
             anchor = None if guard.contradicted else ts.anchor_note(ctx.question, ans.reply, ctx.facts)
-            if not guard.contradicted and not anchor and (not ctx.bad_cites or round_no == 2):
+            # Kiểm ngữ nghĩa (bậc hợp âm, ngoài phạm vi, thiếu nguồn bài) chỉ thấy các trích dẫn sẽ còn lại sau khi lọc.
+            checked = ans.model_copy(update={"citations": [c for c in ans.citations if c.block_id in ctx.allowed]})
+            behavior = None if guard.contradicted or anchor else ts._chat_behavior_issue(
+                checked, ctx.question, has_lesson_hits=bool(ctx.hits), has_engine_facts=bool(ctx.facts),
+                engine_facts=ctx.facts, context=ctx.context)
+            if not guard.contradicted and not anchor and not behavior and (not ctx.bad_cites or round_no == 2):
                 ans.citations = [c for c in ans.citations if c.block_id in ctx.allowed]
                 return self._accept(ctx, ans, guard)
-            reason = "engine_contradiction" if guard.contradicted else ("fact_missing" if anchor else "bad_citation")
+            reason = ("engine_contradiction" if guard.contradicted else "fact_missing" if anchor
+                      else getattr(behavior, "code", "answer_leak") if behavior else "bad_citation")
             note = pr.correction_note([c.as_dict() for c in guard.contradicted], ctx.bad_cites, False)
             if anchor:
                 note += "\n- " + anchor
+            if behavior:
+                note += "\n- " + behavior
         if round_no == 1:
             ctx.set(correction=note)
             ctx.goto = "prompt"
@@ -485,8 +548,8 @@ class Safety(Node):
 
 
 class UnknownFallback(Node):
-    """AI tự nói "không biết" mà không trích được đoạn nào: hỏi lại theo kiến thức chung như luồng B (ADR-020), trừ khi
-    đang bật RAG_STRICT_GROUNDING (khi đó giữ câu "không biết")."""
+    """AI tự nói "không biết" mà không trích được đoạn nào: không hỏi lại kiến thức chung (ADR-044 của Thắng), nói rõ
+    là chưa có nội dung đã duyệt."""
 
     name = "unknown_fallback"
 
@@ -495,16 +558,11 @@ class UnknownFallback(Node):
 
     def run(self, ctx: Ctx) -> None:
         d = ctx.draft
-        if d.citations or not ts._says_unknown(d.reply) or ctx.pcfg.strict_grounding:
+        if d.citations or not ts._says_unknown(d.reply):
             return
-        try:
-            g = ts._general_answer(ctx.db, ctx.user, ctx.question, ctx.turns, ctx.dec, ctx.titles, ctx.facts,
-                                   ctx.provider, ctx.now)
-        except ts.QuotaExceeded:
-            return
-        if g.route in ("general_llm", "out_of_scope"):
-            g.llm_calls += d.llm_calls
-            ctx.set(draft=g)
+        g = ts._b_not_approved(ctx.dec, ctx.titles, ctx.question)
+        g.llm_calls = d.llm_calls
+        ctx.set(draft=g)
 
 
 # --- 5. Nhật ký -------------------------------------------------------------------------------------------------------
@@ -532,16 +590,16 @@ class Log(Node):
                  d.flow, d.route, d.llm_calls, tin, tout, total, ctx.retrieval_source)
 
 
-NODES: list[Node] = [Trigger(), RateLimit(), Guard(), StudyAdvice(), Intent(), Rewrite(), Retrieve(), Rerank(), Route(),
-                     Greeting(), Help(), OffTopic(), LowConfidence(), General(),
+NODES: list[Node] = [Trigger(), RateLimit(), Guard(), StudyAdvice(), Supplemental(), Intent(), Rewrite(), Retrieve(), Rerank(), Route(),
+                     ClarifyContext(), FaqPriority(), Greeting(), Help(), OffTopic(), LowConfidence(), General(),
                      AnswerGate(), BuildPrompt(), CallLLM(), Parse(), CitationCheck(), Safety(), UnknownFallback(), Log()]
 PIPELINE = Pipeline(NODES)
 
 
-def run(db, user, question: str, turns: Sequence[tuple[str, str]], embedder: Embedder | None, provider, now: datetime
-        ) -> tuple[ts.Draft, dict]:
+def run(db, user, question: str, turns: Sequence[tuple[str, str]], embedder: Embedder | None, provider, now: datetime,
+        context: dict | None = None) -> tuple[ts.Draft, dict]:
     ctx = Ctx(data=dict(db=db, user=user, question=question, query=question, turns=turns, embedder=embedder,
-                        provider=provider, now=now, pcfg=pipeline_config(), titles=lesson_titles(), meta={}, flow=None,
+                        provider=provider, now=now, context=clean_context(context), pcfg=pipeline_config(), titles=lesson_titles(), meta={}, flow=None,
                         dec=None, facts=[], draft=None, label=None, eng=None, lesson=None, helps=None,
                         retrieval_source=None, retrieval_note=None, accepted=False))
     PIPELINE.run(ctx)
