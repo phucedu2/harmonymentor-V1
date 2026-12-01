@@ -14,6 +14,18 @@ from .semantic_checks import asks_lesson, safe_lesson_abstention, conflicting_de
 FIELDS = tuple(LLM_SCHEMA['required'])
 CITE = ('lesson_id', 'block_id', 'title')
 CLAIM = ('tool', 'args', 'result')
+
+
+def _norm_args(args):
+    """Bỏ mode 'major' mặc định: check_roman không ghi mode khi là trưởng, còn Engine thì có mode='major'."""
+    if not isinstance(args, dict):
+        return args
+    return {k: v for k, v in args.items() if not (k == 'mode' and v == 'major')}
+
+
+def _same_claim(a, b):
+    return (a.get('tool') == b.get('tool') and a.get('result') == b.get('result')
+            and _norm_args(a.get('args')) == _norm_args(b.get('args')))
 BLOCK = re.compile(r'^<<<HM_DATA kind="([A-Z_]+)">>>\n(.*?)\n<<<HM_END>>>$', re.M | re.S)
 MAX_SEQ, MAX_NEW, MAX_REPLY = 1280, 256, 360
 
@@ -114,9 +126,9 @@ def validate_output(raw, prompt):
     declared = check_declared(parsed.engine_claims)
     scanned = scan_reply(parsed.reply)
     def key(c):
-        return c.tool, tuple(sorted(c.args.items())), c.engine
+        return c.tool, tuple(sorted(_norm_args(c.args).items())), c.engine
     declared_keys = {key(c) for c in declared}
-    if (any(c not in facts for c in obj['engine_claims'])
+    if (any(not any(_same_claim(c, f) for f in facts) for c in obj['engine_claims'])
             or any(c.status != 'verified' for c in declared + scanned)
             or any(key(c) not in declared_keys for c in scanned)):
         issues.append('engine')
@@ -139,9 +151,9 @@ def validate_output(raw, prompt):
         from .engine_query import engine_answer
         expected = [f for f in engine_answer(question).facts if f.get('tool') == 'get_roman_numeral']
         matching = [f for f in expected if any(
-            c.tool == 'get_roman_numeral' and c.args == f['args'] and c.claimed == f['result']
+            c.tool == 'get_roman_numeral' and _norm_args(c.args) == _norm_args(f['args']) and c.claimed == f['result']
             and c.status == 'verified' for c in declared)
-            and any(all(g.get(k) == f.get(k) for k in CLAIM) for g in facts)]
+            and any(_same_claim(g, f) for g in facts)]
         if not matching:
             issues.append('context_unsubstantiated_degree')
         # Match the service's conservative exact-numeral requirement.

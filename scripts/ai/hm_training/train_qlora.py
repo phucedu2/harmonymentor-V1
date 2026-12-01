@@ -91,12 +91,15 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=20261116)
     parser.add_argument("--allow-demo", action="store_true", help="one-off GPU training smoke test only")
     parser.add_argument("--smoke-no-save", action="store_true", help="do not save adapter/checkpoints for an isolated smoke test")
+    parser.add_argument("--allow-research-baseline", action="store_true", help="allow saving a research baseline adapter on human-reviewed engine-verified data with <50 train examples")
     parser.add_argument("--verified-snapshot-root", type=Path)
     args = parser.parse_args()
     validate_model_selection(args.model, args.model_revision)
 
     if args.allow_demo != args.smoke_no_save:
         raise SystemExit("STOP: demo is restricted to the one-step, no-save smoke test")
+    if args.allow_research_baseline and (args.allow_demo or args.smoke_no_save):
+        raise SystemExit("STOP: --allow-research-baseline cannot be combined with demo/smoke flags")
     if args.output.exists():
         raise SystemExit("STOP: output already exists; choose a fresh directory")
     manifest_path = args.data_dir / "manifest.json"
@@ -106,7 +109,13 @@ def main() -> None:
     for split, digest in manifest["outputs_sha256"].items():
         if file_hash(args.data_dir / (split + ".jsonl")) != digest:
             raise SystemExit(f"STOP: {split}.jsonl changed after dataset validation")
-    if not manifest.get("production_ready") and not args.allow_demo:
+    research_baseline_ok = (
+        args.allow_research_baseline
+        and manifest.get("engine_verified") is True
+        and manifest.get("demo_or_unapproved") == 0
+        and manifest.get("counts", {}).get("train", 0) >= 30
+    )
+    if not manifest.get("production_ready") and not args.allow_demo and not research_baseline_ok:
         raise SystemExit("STOP: dataset unapproved or too small (min 50 reviewed examples). Demo: --allow-demo")
     train_rows = read_split(args.data_dir, "train")
     dev_rows = read_split(args.data_dir, "dev")
