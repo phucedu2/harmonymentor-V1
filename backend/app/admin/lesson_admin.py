@@ -41,6 +41,13 @@ def _lesson(db: Session, lesson_id: str, *, alive: bool = True) -> Lesson:
     return lesson
 
 
+def _exercises_editable(lesson: Lesson) -> None:
+    """Câu luyện tập sửa được ở MỌI bài, kể cả bài gốc L01–L12 (góp ý thầy 02/12/2026, Phúc chọn A, ADR-044).
+    Sửa = thêm phiên bản mới (bản cũ giữ để chấm lượt cũ); seed thấy câu đã có trong nhật ký Quản trị viên thì không ghi đè."""
+    if lesson.deleted_at is not None:
+        raise AdminContentError("LESSON_NOT_FOUND", "Không có bài này.", 404)
+
+
 def _editable(lesson: Lesson) -> None:
     if not lesson.id.startswith(EDITABLE_PREFIXES):
         raise AdminContentError("SEED_LESSON", "Bài gốc của hệ thống: phần này chưa sửa được ở đây. "
@@ -306,8 +313,13 @@ def _revise_exercise(db: Session, ex: Exercise, q: dict[str, Any]) -> int | None
     """Đề/đáp án đổi thì thêm phiên bản mới (chưa commit), trả số phiên bản mới; không đổi gì thì trả None."""
     _, snap = _snapshot(ex.id, q)
     latest = max(ex.versions, key=lambda v: v.version)
-    if content_hash(snap) == latest.content_hash:
-        return None
+    # Nguyên tắc 11: câu bài gốc giữ nguồn gốc (sách, trang) và ghi thêm dòng "Quản trị viên sửa".
+    old = [p for p in (latest.provenance or []) if isinstance(p, dict) and p.get("source_id") != ADMIN_WORK_ID]
+    if old:
+        snap["provenance"] = old + [{"source_id": ADMIN_WORK_ID, "locator": None, "note": "Quản trị viên sửa bằng form"}]
+    _keep_seed_grading(snap, latest, q, ex.skill_id)
+    if content_hash(snap) == latest.content_hash or _same_content(snap, latest):
+        return None   # chỉ khác ghi chú form/dòng nguồn "Quản trị viên sửa" thì coi như không sửa gì
     version = latest.version + 1
     # ADR-006: phiên bản đã phát hành bất biến; sửa đề/đáp án/cách chấm = thêm bản mới, bản cũ giữ để chấm lại lượt cũ.
     db.add(ExerciseVersion(id=f"{ex.id}-v{version}", exercise_id=ex.id, version=version, **snap, status="published",
@@ -320,7 +332,7 @@ def _revise_exercise(db: Session, ex: Exercise, q: dict[str, Any]) -> int | None
 
 def add_exercise(db: Session, admin: User, lesson_id: str, item: Any) -> dict[str, Any]:
     lesson = _lesson(db, lesson_id)
-    _editable(lesson)
+    _exercises_editable(lesson)
     q = _normalize(db, item)
     taken = {e.id for e in lesson.exercises}
     n = 1
@@ -337,7 +349,7 @@ def _exercise(db: Session, exercise_id: str) -> Exercise:
     ex = db.get(Exercise, exercise_id)
     if ex is None:
         raise AdminContentError("EXERCISE_NOT_FOUND", "Không có câu này.", 404)
-    _editable(ex.lesson)
+    _exercises_editable(ex.lesson)
     return ex
 
 
@@ -365,19 +377,67 @@ def retire_exercise(db: Session, admin: User, exercise_id: str) -> dict[str, Any
 
 def list_exercises(db: Session, lesson_id: str) -> dict[str, Any]:
     lesson = _lesson(db, lesson_id)
-    editable = lesson.id.startswith(EDITABLE_PREFIXES)
+    own = lesson.id.startswith(EDITABLE_PREFIXES)
     rows = []
     for e in sorted(lesson.exercises, key=lambda x: x.position):
         v = current_version(e)
         if v is None:
             continue
-        if editable:
+        if own:
             rows.append(_view(e))
-        else:   # bài seed: chỉ xem, không dựng lại form
-            rows.append({"id": e.id, "version": v.version, "retired": False, "position": e.position, "skill_id": e.skill_id,
-                         "question": None, "engine_answer": None, "prompt": v.prompt})
-    return {"editable": editable, "exercises": rows,
+            continue
+        # Bài gốc: chỉ mở form khi dựng lại form rồi lưu ra đúng cách chấm cũ. Câu chấm kiểu riêng (vd Engine chấm hợp âm
+        # theo cấu hình riêng) mở form có thể đổi cách chấm, nên chỉ cho Ẩn rồi thêm câu mới.
+        q = seed_form(db, e, v)
+        rows.append({"id": e.id, "version": v.version, "retired": False, "position": e.position, "skill_id": e.skill_id,
+                     "question": q, "engine_answer": _engine_answer(q) if q else None, "prompt": v.prompt, "seed": True})
+    return {"editable": True, "exercises": rows,
             "skills": sorted(_skills(db)), "levels": list(aq.LEVELS), "kinds": list(aq.KINDS)}
+
+
+# Khóa trong grader_config chỉ là ghi chú của form, không ảnh hưởng cách chấm.
+_FORM_ONLY_KEYS = {"source", "counts_for_mastery", "difficulty", "form_check"}
+
+
+def _grading(snap: dict[str, Any]) -> tuple:
+    """Phần quyết định chấm đúng/sai. Bỏ `kind` (nhãn dạng câu của seed như "context", "active_recall": khi sửa vẫn giữ
+    nhãn cũ, xem _revise_exercise) và option_feedback rỗng (không đổi cách chấm)."""
+    cfg = {k: v for k, v in (snap.get("grader_config") or {}).items()
+           if k not in _FORM_ONLY_KEYS and not (k == "option_feedback" and not v)}
+    return (snap.get("grading_strategy"), snap.get("answer_key"), snap.get("options"), cfg)
+
+
+def _keep_seed_grading(snap: dict[str, Any], latest: ExerciseVersion, q: dict[str, Any], skill_id: str) -> None:
+    """Sửa câu bài gốc mà không đổi dạng câu: giữ nhãn dạng và cấu hình chấm của bài gốc (vd chấm không phân biệt hoa
+    thường), chỉ thêm ghi chú form. Nhờ vậy sửa chữ trong đề không vô tình đổi luật chấm."""
+    cfg = latest.grader_config or {}
+    if cfg.get("source") == "admin_form" or question_from_version(latest, skill_id)["kind"] != q["kind"]:
+        return
+    snap["kind"] = latest.kind
+    snap["grader_config"] = {**cfg, **{k: v for k, v in snap["grader_config"].items() if k in _FORM_ONLY_KEYS}}
+
+
+def _same_content(snap: dict[str, Any], v: ExerciseVersion) -> bool:
+    """Đề, phương án, lời giải và luật chấm y như bản đang chạy (bỏ qua ghi chú form và nguồn)."""
+    row = snapshot_from_row_like(v)
+    return (_grading(snap) == _grading(row) and snap.get("kind") == v.kind
+            and (snap.get("prompt"), snap.get("explanation") or "") == (v.prompt, v.explanation or ""))
+
+
+def seed_form(db: Session, ex: Exercise, v: ExerciseVersion) -> dict[str, Any] | None:
+    """Form sửa cho câu bài gốc, hoặc None nếu form không giữ nguyên được cách chấm của câu đó."""
+    try:
+        q = _normalize(db, question_from_version(v, ex.skill_id))
+        _, snap = _snapshot(ex.id, q)
+    except AdminContentError:
+        return None
+    _keep_seed_grading(snap, v, q, ex.skill_id)
+    return q if _grading(snap) == _grading(snapshot_from_row_like(v)) else None
+
+
+def snapshot_from_row_like(v: ExerciseVersion) -> dict[str, Any]:
+    return {"kind": v.kind, "grading_strategy": v.grading_strategy, "answer_key": v.answer_key, "options": v.options,
+            "grader_config": v.grader_config}
 
 
 def question_from_version(v: ExerciseVersion, skill_id: str) -> dict[str, Any]:

@@ -323,7 +323,7 @@ export type AdminCheck = { type: "interval"; lower: string; upper: string } | { 
 export type AdminQuestion = { kind: string; level: string; prompt: string; skill_id: string; explanation: string;
   options?: string[]; answer?: string; answers?: string[]; check?: AdminCheck | null; symbol?: string; tonic?: string; scale_type?: string;
   model_answer?: string; rubric?: string[] };
-export type AdminExercise = { id: string; version: number | null; position: number; skill_id: string; question: AdminQuestion | null;
+export type AdminExercise = { id: string; version: number | null; position: number; skill_id: string; question: AdminQuestion | null; seed?: boolean;
   engine_answer: string | string[] | null; prompt?: string };
 export type AdminExerciseList = { editable: boolean; exercises: AdminExercise[]; skills: string[]; levels: string[]; kinds: string[] };
 export type AdminRevision = { id: string; status: string; note: string | null; created_by: string | null; created_at: string;

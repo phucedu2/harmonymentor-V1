@@ -62,7 +62,7 @@ Module mới đặt theo SRS 10.4: `backend/app/{auth,learning,recommender,nlp,e
 5. AI chỉ gợi ý (xem trước → chấp nhận/từ chối), không tự sửa dự án.
 6. Sáng tác lưu dạng ký hiệu, thời gian theo phách.
 7. Xóa mềm (`deleted_at`) cho nội dung và dự án.
-   Phiên bản câu hỏi đã phát hành là bất biến: sửa đề/đáp án/cách chấm/nguồn thì tăng `version` trong `curriculum_specs.q()`, bỏ câu thì `retired=True` (ADR-006).
+   Phiên bản câu hỏi đã phát hành là bất biến: sửa đề/đáp án/cách chấm/nguồn thì tăng `version` trong `curriculum_specs.q()`, bỏ câu thì `retired=True` (ADR-006). Quản trị viên cũng tạo được phiên bản mới/ẩn câu trên web; seed bỏ qua câu Quản trị viên đã đụng tới (ADR-044).
 8. Lượt làm của Admin có `is_test=true`, không tính mastery/thống kê.
 9. Người học mô phỏng có `is_synthetic=true`, không đăng nhập, loại khỏi dashboard.
 10. Không `TODO`, code giả, dữ liệu cứng để "trông như chạy". Chưa xong thì ghi rõ.
