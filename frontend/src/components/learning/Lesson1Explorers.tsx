@@ -196,14 +196,29 @@ function splitAnswerNotes(text: string) {
   return text.replaceAll("♭", "b").replaceAll("♯", "#").split(/[\s,;\-–—]+/).map((part) => part.trim()).filter(Boolean);
 }
 
+// Góp ý thầy 02/12/2026 ("kiểm tra nhanh dễ quá"), Phúc chọn A: giữ 2 câu kiểm tra cố định, thêm chế độ "câu khó hơn"
+// ở phần luyện thêm. Đề vẫn do Music Engine tính (transpose, inspectChord); đây chỉ là danh sách loại quãng/hợp âm để chọn đề.
+const HARD_INTERVAL_CODES = ["m2", "M2", "m3", "M3", "P4", "A4", "d5", "P5", "m6", "M6", "m7", "M7"] as const;
+const HARD_TRIAD_SUFFIXES = [["dim", "giảm"], ["aug", "tăng"], ["m", "thứ"], ["", "trưởng"]] as const;
+// Nốt kép (bb, ##, x) chưa dạy ở Bài 1 nên đổi đề khác thay vì bắt người mới đọc Bbb.
+const hasDoubleAccidental = (note: string) => /bb|##|x/.test(note.slice(1));
+
 export function RandomPracticePanel({ mode }: { mode: "interval" | "triad" }) {
   const [nonce, setNonce] = useState(() => Math.floor(Math.random() * 100000));
+  const [hard, setHard] = useState(false);
   const [answer, setAnswer] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [expectedChord, setExpectedChord] = useState<ChordInspection | null>(null);
 
-  type Question = { kind: "interval"; root: string; code: IntervalCode } | { kind: "triad"; symbol: string; label: string };
+  type Question = { kind: "interval"; root: string; code: string } | { kind: "triad"; symbol: string; label: string };
   const question = useMemo<Question>(() => {
+    if (hard) {
+      const rootOption = ROOT_KEY_OPTIONS[(nonce * 7 + 3) % ROOT_KEY_OPTIONS.length];
+      const root = rootOption.spellings[nonce % rootOption.spellings.length];
+      if (mode === "interval") return { kind: "interval", root, code: HARD_INTERVAL_CODES[(nonce * 5 + 1) % HARD_INTERVAL_CODES.length] };
+      const [suffix, name] = HARD_TRIAD_SUFFIXES[(nonce * 3 + 1) % HARD_TRIAD_SUFFIXES.length];
+      return { kind: "triad", symbol: `${root}${suffix}`, label: `hợp âm ${root} ${name} (${root}${suffix})` };
+    }
     if (mode === "interval") {
       const rootOption = ROOT_KEY_OPTIONS[(nonce * 7 + 3) % ROOT_KEY_OPTIONS.length];
       const code = LESSON1_INTERVAL_CODES[(nonce * 5 + 1) % LESSON1_INTERVAL_CODES.length];
@@ -212,7 +227,7 @@ export function RandomPracticePanel({ mode }: { mode: "interval" | "triad" }) {
     const allKeys = TRIAD_KEY_TIERS.flatMap((tier) => tier.keys);
     const key = allKeys[(nonce * 11 + 5) % allKeys.length];
     return { kind: "triad", symbol: key.symbol, label: key.label };
-  }, [mode, nonce]);
+  }, [mode, nonce, hard]);
 
   // Đề và đáp án đều từ Music Engine: nốt trên của quãng lấy từ /music/lesson1, chấm bằng /engine/grade/*.
   const [intervalUpper, setIntervalUpper] = useState<string | null>(null);
@@ -223,15 +238,23 @@ export function RandomPracticePanel({ mode }: { mode: "interval" | "triad" }) {
     setExpectedChord(null);
     setIntervalUpper(null);
     let alive = true;
-    if (question.kind === "interval") {
+    const skip = () => setNonce((value) => value + 1);
+    if (question.kind === "interval" && hard) {
+      void api.transpose(question.root, question.code)
+        .then(({ note }) => { if (!alive) return; if (hasDoubleAccidental(note)) skip(); else setIntervalUpper(note); })
+        .catch(() => { if (alive) setFeedback("Chưa lấy được câu hỏi từ máy chủ. Bấm \"Đổi câu khác\" để thử lại."); });
+    } else if (question.kind === "interval") {
       void fetchLesson1Theory(question.root)
-        .then((data) => { if (alive) setIntervalUpper(intervalOf(data, question.code).upper); })
+        .then((data) => { if (alive) setIntervalUpper(intervalOf(data, question.code as IntervalCode).upper); })
         .catch(() => { if (alive) setFeedback("Chưa lấy được câu hỏi từ máy chủ. Bấm \"Đổi câu khác\" để thử lại."); });
     } else {
-      void api.inspectChord(question.symbol).then((chord) => { if (alive) setExpectedChord(chord); }).catch(() => undefined);
+      void api.inspectChord(question.symbol).then((chord) => {
+        if (!alive) return;
+        if (hard && chord.notes.some(hasDoubleAccidental)) skip(); else setExpectedChord(chord);
+      }).catch(() => undefined);
     }
     return () => { alive = false; };
-  }, [question]);
+  }, [question, hard]);
 
   const check = async () => {
     if (!answer.trim()) return;
@@ -254,12 +277,16 @@ export function RandomPracticePanel({ mode }: { mode: "interval" | "triad" }) {
   };
 
   return <div className="mt-4 grid gap-2 border-t border-dashed border-primary/40 pt-3.5 [&_p]:my-0">
-    <div className="flex flex-col"><b>Luyện tập ngẫu nhiên</b><small className={ui.hint}>{mode === "triad" ? "Hợp âm chủ của 24 giọng trưởng/thứ · phần luyện thêm, không tính điểm" : "12 nốt gốc × 4 loại quãng · phần luyện thêm, không tính điểm"}</small></div>
+    <div className="flex flex-col"><b>Luyện tập ngẫu nhiên</b><small className={ui.hint}>{hard
+      ? (mode === "triad" ? "Câu khó hơn: hợp âm giảm, tăng, thứ, trưởng ở mọi nốt gốc · không tính điểm" : "Câu khó hơn: 12 loại quãng từ m2 đến M7 · không tính điểm")
+      : (mode === "triad" ? "Hợp âm chủ của 24 giọng trưởng/thứ · phần luyện thêm, không tính điểm" : "12 nốt gốc × 4 loại quãng · phần luyện thêm, không tính điểm")}</small></div>
     <p>{question.kind === "interval" ? (intervalUpper ? `Quãng từ ${question.root} lên ${intervalUpper} là gì?` : "Đang lấy câu hỏi…") : `Dựng ${question.label}. Hãy nhập ba tên nốt.`}</p>
-    {mode === "interval" ? <div className="flex flex-wrap gap-2" role="group" aria-label="Chọn đáp án">{LESSON1_INTERVAL_CODES.map((code) => <button type="button" key={code} aria-pressed={answer === code} className={ui.choice(answer === code, "font-mono")} onClick={() => setAnswer(code)}>{code}</button>)}</div> : <input className={ui.input} aria-label="Ba tên nốt của hợp âm" value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Ví dụ định dạng: Nốt-Nốt-Nốt" />}
+    {mode === "interval" ? <div className="flex flex-wrap gap-2" role="group" aria-label="Chọn đáp án">{(hard ? HARD_INTERVAL_CODES : LESSON1_INTERVAL_CODES).map((code) => <button type="button" key={code} aria-pressed={answer === code} className={ui.choice(answer === code, "font-mono")} onClick={() => setAnswer(code)}>{code}</button>)}</div> : <input className={ui.input} aria-label="Ba tên nốt của hợp âm" value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Ví dụ định dạng: Nốt-Nốt-Nốt" />}
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" className={buttonClass("primary")} disabled={busy || !answer.trim() || (question.kind === "triad" && !expectedChord) || (question.kind === "interval" && !intervalUpper)} onClick={() => void check()}>Kiểm tra nhanh</button>
       <button type="button" className={ui.textButton} onClick={() => setNonce((value) => value + 1 + Math.floor(Math.random() * 97))}>Đổi câu khác</button>
+      <button type="button" className={ui.textButton} aria-pressed={hard} onClick={() => { setHard((value) => !value); setNonce((value) => value + 1); }}>
+        {hard ? "Về câu cơ bản" : "Thử câu khó hơn"}</button>
     </div>
     {feedback && <div role="status" className={feedback.startsWith("Đúng") ? ui.resultGood : ui.resultBad}><span aria-hidden="true">{feedback.startsWith("Đúng") ? "✓ " : "✗ "}</span>{feedback}</div>}
   </div>;

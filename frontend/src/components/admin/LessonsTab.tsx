@@ -30,7 +30,7 @@ function EngineBox({ report }: { report: AdminBlock["engine"] }) {
   if (!report.contradicted.length) return <p className="text-xs text-success">Music Engine đã soát {report.checked} khẳng định: không thấy chỗ sai ({report.verified} khớp, {report.unsupported} chưa kiểm được).</p>;
   return <div role="alert" className="rounded-lg border border-danger p-2 text-sm">
     <p className="font-semibold text-danger">Music Engine thấy {report.contradicted.length} chỗ có thể sai:</p>
-    <ul className="mt-1 list-disc pl-5">{report.contradicted.map((c, i) => <li key={i}>Bài viết ghi “{c.claimed}”, Engine tính “{c.engine}” ({JSON.stringify(c.args)})</li>)}</ul>
+    <ul className="mt-1 list-disc pl-5">{report.contradicted.map((c, i) => <li key={i}>Bài viết ghi “{c.claimed}”, Engine tính “{c.engine}”</li>)}</ul>
   </div>;
 }
 

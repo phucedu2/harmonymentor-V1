@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, type AiBudget, type AiDocument, type AiDraft, type AiDraftRow, type AiFlag, type AiJob, type AiQuality, type AiQuestion, type AiQuestionKind } from "../../api";
+import { useSkillName } from "./skillNames";
 import { ratePct as pct, remapAfterBlockRemoved, unackedCount } from "../../lib/aiDraftReview";
 import { Button } from "../ui/Button";
 import { Badge, Card, CardTitle, ProgressBar } from "../ui/Page";
@@ -71,6 +72,7 @@ function FlagItem({ f, checked, disabled, onChange }: { f: AiFlag; checked: bool
 
 // AI chỉ soạn BẢN NHÁP (ADR-025). Bài chỉ tới học sinh khi Quản trị viên bấm xuất bản ở đây.
 function DraftEditor({ draftId, onClose }: { draftId: string; onClose: () => void }) {
+  const skillName = useSkillName();
   const [draft, setDraft] = useState<AiDraft | null>(null);
   const [ack, setAck] = useState(false);
   // Khóa hành động đang chạy: chỉ nút vừa bấm hiện vòng quay, các nút khác chỉ tạm khóa.
@@ -184,7 +186,7 @@ function DraftEditor({ draftId, onClose }: { draftId: string; onClose: () => voi
       <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
         <Badge tone="muted">{KIND[q.kind] ?? q.kind}</Badge>{q.level && <Badge tone="muted">{LEVEL[q.level]}</Badge>}
         {needsReview(q) ? <Badge tone={q.reviewed ? "success" : "warning"}>{q.reviewed ? (q.edited ? "Bạn đã sửa" : "Đã duyệt") : "Cần duyệt"}</Badge> : <Badge tone="success">Engine đã kiểm</Badge>}
-        kỹ năng {q.skill_id} · trang {q.page}{typeof q.block_ref === "number" ? ` · khối ${q.block_ref}` : ""}</p>
+        kỹ năng {skillName(q.skill_id)} · trang {q.page}{typeof q.block_ref === "number" ? ` · khối ${q.block_ref}` : ""}</p>
       {(q.review_notes?.length ?? 0) > 0 && <ul className="list-disc pl-5 text-sm text-warning">{q.review_notes!.map((n, k) => <li key={k}>{n}</li>)}</ul>}
       <textarea aria-label={`Đề câu ${i + 1}`} rows={2} value={q.prompt} disabled={!open} className="rounded border border-line bg-surface p-2"
         onChange={(e) => editQ(i, { prompt: e.target.value })} />

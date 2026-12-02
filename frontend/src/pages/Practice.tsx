@@ -7,6 +7,7 @@ import { ChoiceList, OpenAnswer } from "../components/learning/AnswerInputs";
 // Practice dùng chung piano tương tác với Learn (v0.5.3); Piano.tsx dạng SVG chỉ còn cho trang chủ.
 import VirtualPiano from "../components/music/VirtualPiano";
 import MicNoteInput from "../components/music/MicNoteInput";
+import FlashcardDeck from "../components/learning/FlashcardDeck";
 import { Alert } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
 import { Badge, Card, CardTitle, PageHeading, ResultBox, ToggleGroup } from "../components/ui/Page";
@@ -59,13 +60,14 @@ function readLevel(): Level | null {
   catch { return null; }
 }
 
-type Tab = PracticeKind | "bank";
+type Tab = PracticeKind | "bank" | "cards";
 const TABS: { id: Tab; label: string }[] = [
   { id: "chord", label: "Dựng hợp âm" },
   { id: "interval", label: "Gọi tên quãng" },
   { id: "scale", label: "Dựng âm giai" },
   { id: "roman", label: "Số La Mã" },
   { id: "bank", label: "Từ tài liệu" },
+  { id: "cards", label: "Thẻ ghi nhớ" },
 ];
 
 export default function PracticePage() {
@@ -92,18 +94,22 @@ export default function PracticePage() {
       <PageHeading eyebrow="Luyện tập" title="Luyện tập nhạc lý">
         Câu hỏi ngẫu nhiên, máy chấm bằng Music Engine. Mỗi lượt được ghi vào lịch sử của bạn nhưng chưa tính vào mức thành thạo, nên cứ làm sai thoải mái.
       </PageHeading>
+      {/* Thẻ ghi nhớ không có mức độ nên ẩn bộ chọn mức để khỏi gây hiểu nhầm. */}
+      {tab !== "cards" && <>
       <div className="mb-2 flex flex-wrap items-center gap-3">
         <span id="muc-do" className="text-sm font-semibold text-ink">Mức độ</span>
         <ToggleGroup label="Mức độ" value={level} onChange={choose}
           options={(Object.keys(LEVELS) as Level[]).map((value) => ({ value, label: `${LEVELS[value].label}${value === suggested ? " (gợi ý)" : ""}` }))} />
       </div>
       <p className="mb-4 text-sm text-muted">{spec.note}</p>
+      </>}
       <ToggleGroup className="mb-4" label="Dạng bài tập" value={tab} onChange={setTab} options={TABS.map((t) => ({ value: t.id, label: t.label }))} />
       {tab === "chord" && <ChordExercise key={level} {...ctx} />}
       {tab === "interval" && <IntervalExercise key={level} {...ctx} />}
       {tab === "scale" && <ScaleExercise key={level} {...ctx} />}
       {tab === "roman" && <RomanExercise key={level} {...ctx} />}
       {tab === "bank" && <BankPractice key={level} level={level} />}
+      {tab === "cards" && <FlashcardDeck />}
       <PracticeHistoryPanel history={history} failed={historyError} />
     </section>
   );

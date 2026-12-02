@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type AdminCard, type AdminCardForm, type AdminCardList } from "../../api";
+import { useSkillName } from "./skillNames";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Page";
 
@@ -18,6 +19,7 @@ function blank(skill: string): AdminCardForm {
 function CardForm({ initial, skills, onSave, onCancel, busy }: {
   initial: AdminCardForm; skills: string[]; onSave: (f: AdminCardForm) => void; onCancel: () => void; busy: boolean;
 }) {
+  const skillName = useSkillName();
   const [f, setF] = useState<AdminCardForm>(initial);
   const [kw, setKw] = useState((initial.keywords ?? []).join(", "));
   const set = (patch: Partial<AdminCardForm>) => setF({ ...f, ...patch });
@@ -40,7 +42,7 @@ function CardForm({ initial, skills, onSave, onCancel, busy }: {
           {Object.entries(KIND_VI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       <label className="text-sm font-semibold">Kỹ năng
         <select id="card-skill" className={input} value={f.skill_id} onChange={(e) => set({ skill_id: e.target.value })}>
-          {skills.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+          {skills.map((s) => <option key={s} value={s}>{skillName(s)}</option>)}</select></label>
     </div>
     <label className="text-sm font-semibold">Mặt trước (câu hỏi)
       <textarea rows={2} className={input} value={f.front} onChange={(e) => set({ front: e.target.value })} /></label>
@@ -73,6 +75,7 @@ function CardForm({ initial, skills, onSave, onCancel, busy }: {
 }
 
 export default function CardsPanel({ lessonId }: { lessonId: string }) {
+  const skillName = useSkillName();
   const [data, setData] = useState<AdminCardList | null>(null);
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -94,13 +97,13 @@ export default function CardsPanel({ lessonId }: { lessonId: string }) {
   if (!data) return <p role="status" className="text-sm text-muted">{msg ?? "Đang tải thẻ ôn…"}</p>;
   return <section className="grid gap-2" aria-label="Thẻ ôn">
     <h3 className="font-bold">Thẻ ôn ({data.cards.length})</h3>
-    <p className="text-sm text-muted">Thẻ gốc của hệ thống chỉ xem (seed ghi lại mỗi lần khởi động). Thẻ bạn thêm sửa và xóa được, gắn được vào mọi bài.</p>
+    <p className="text-sm text-muted">Thẻ gốc của hệ thống chỉ xem. Thẻ bạn thêm sửa và xóa được, gắn được vào mọi bài.</p>
     {msg && <p role="status" className="rounded-lg bg-primary-soft p-2 text-sm">{msg}</p>}
     <ul className="grid gap-2">{data.cards.map((c) => <li key={c.id} className="rounded-lg border border-line p-2">
       {editing === c.id && c.form ? <CardForm initial={c.form} skills={data.skills} busy={busy} onSave={save} onCancel={() => setEditing(null)} />
         : <div className="flex flex-wrap items-center justify-between gap-2">
           <div><p>{c.front}</p><p className="text-xs text-muted">{c.editable ? <Badge>Tự soạn</Badge> : <Badge tone="muted">Gốc</Badge>}{" "}
-            {c.skill_id} · đáp án: {c.back}</p></div>
+            {skillName(c.skill_id)} · đáp án: {c.back}</p></div>
           {c.editable && <div className="flex gap-1"><Button variant="ghost" aria-label={`Sửa thẻ ${c.id}`} onClick={() => setEditing(c.id)}>Sửa</Button>
             <Button variant="ghost" aria-label={`Xóa thẻ ${c.id}`} onClick={() => remove(c)}>Xóa thẻ</Button></div>}
         </div>}

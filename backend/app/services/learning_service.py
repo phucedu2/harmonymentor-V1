@@ -315,3 +315,27 @@ def learning_overview(db: Session, user_id: str) -> dict:
         "upcoming_reviews": upcoming_reviews,
         "lessons": lesson_rows,
     }
+
+
+def learned_flashcards(db: Session, user_id: str) -> dict:
+    """Thẻ ghi nhớ tổng hợp ở trang Luyện tập (góp ý thầy 02/12/2026, Phúc chọn A).
+
+    Chỉ lấy thẻ của bài người học đã mở hoặc đã hoàn thành, vì thẻ của bài chưa học sẽ hỏi điều chưa dạy.
+    Đây là lật thẻ tự do: KHÔNG ghi lượt, KHÔNG đổi lịch ôn Leitner (lịch ôn vẫn ở trang Tiến độ).
+    """
+    require_user(db, user_id)
+    lessons = visible_lessons(db)
+    orders = display_order(lessons)
+    progresses = {p.lesson_id: p.status for p in db.scalars(select(LessonProgress).where(LessonProgress.user_id == user_id)).all()}
+    out = []
+    for lesson in lessons:
+        status = progresses.get(lesson.id)
+        cards = [r for r in sorted(lesson.review_items, key=lambda x: x.id) if r.deleted_at is None]
+        if status is None or not cards:
+            continue
+        out.append({
+            "lesson_id": lesson.id, "order": orders[lesson.id], "title": lesson.title,
+            "status": "completed" if status == "completed" else "started",
+            "cards": [{"id": r.id, "mode": r.mode, "front": r.front, "back": r.back} for r in cards],
+        })
+    return {"lessons": out}

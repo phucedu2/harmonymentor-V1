@@ -47,6 +47,9 @@ export type LessonExercise = {
   allowed_input_methods?: InputMethod[];
   skill_id: string;
 };
+// Thẻ ghi nhớ tổng hợp ở Luyện tập (góp ý thầy 02/12/2026): chỉ bài đã mở/hoàn thành, không đổi lịch ôn.
+export type FlashcardDeck = { lessons: { lesson_id: string; order: number; title: string; status: "started" | "completed";
+  cards: { id: string; mode: string; front: string; back: string }[] }[] };
 export type ReviewItem = { id: string; mode: string; front: string; back: string; skill_id: string };
 export type SourceRef = { source_id: string; title: string; author?: string | null; locator: string; note?: string | null; url?: string | null };
 export type LessonDetail = LessonSummary & {
@@ -334,7 +337,7 @@ export type AdminStats = {
   timeline: { date: string; attempts: number; correct: number; reviews: number }[];
   funnel: { lesson_id: string; title: string; status: string; started: number; completed: number; completion_rate: number | null }[];
   skills: { skill_id: string; name: string; first_try_total: number; first_try_correct_rate: number }[];
-  hardest_exercises: { exercise_id: string; first_try_total: number; first_try_correct_rate: number }[];
+  hardest_exercises: { exercise_id: string; prompt?: string; first_try_total: number; first_try_correct_rate: number }[];
   mastery: { label: string; count: number }[];
 };
 export type AdminAudit = { id: number; actor_id: string | null; action: string; target_type: string; target_id: string; created_at: string };
@@ -503,6 +506,7 @@ export const api = {
     apiPost<PracticeAttemptResult>("/practice/attempts", { kind, level, question, answer, input }),
   practiceOptions: (kind: PracticeKind, question: Record<string, string>) =>
     apiPost<{ options: string[] }>("/practice/options", { kind, question }),
+  practiceFlashcards: () => apiCall<FlashcardDeck>("/practice/flashcards"),
   bankSkills: () => apiCall<{ skills: { skill_id: string; name: string; count: number }[] }>("/practice/bank/skills"),
   bank: (skillId: string | null, level: PracticeLevel | null, n = 10) => {
     const q = new URLSearchParams({ n: String(n) });

@@ -253,7 +253,7 @@ def _own_lesson(db: Session, lesson_id: str) -> Lesson:
         raise AdminContentError("LESSON_NOT_FOUND", "Không có bài này.", 404)
     if not lesson.id.startswith(("M-", "AI-")):
         # _sync_sources dựng lại liên kết nguồn của bài seed mỗi lần khởi động.
-        raise AdminContentError("SEED_LESSON", "Nguồn của bài gốc đổi trong curriculum_specs (seed dựng lại mỗi lần khởi động).", 409)
+        raise AdminContentError("SEED_LESSON", "Nguồn của bài gốc do hệ thống quản lý, không đổi ở đây.", 409)
     return lesson
 
 

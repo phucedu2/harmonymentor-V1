@@ -18,7 +18,7 @@ from ..contracts.practice import (
 from ..core.errors import AppError
 from ..db.models import User
 from ..db.session import get_db
-from ..services.learning_service import ExerciseVersionSuperseded
+from ..services.learning_service import ExerciseVersionSuperseded, learned_flashcards
 from ..services.open_answer_service import NotOpenQuestion, open_feedback
 from ..services.practice_mcq import OptionsUnavailable, make_options
 from ..services.quiz_service import bank_skills, build_bank_set, build_quiz
@@ -70,6 +70,12 @@ def get_options(body: PracticeOptionsIn, user: User = Depends(get_current_user))
         return {"options": make_options(body.kind, body.question)}
     except OptionsUnavailable as exc:
         raise AppError(422, "PRACTICE_OPTIONS_UNAVAILABLE", "Chưa tạo được phương án cho đề này, hãy bấm Câu khác.") from exc
+
+
+@router.get("/flashcards")
+def get_flashcards(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Thẻ ghi nhớ của các bài người học đã mở/hoàn thành, nhóm theo bài. Chỉ đọc, không đổi lịch ôn."""
+    return learned_flashcards(db, user.id)
 
 
 @router.get("/bank/skills")
