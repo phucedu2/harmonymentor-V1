@@ -1,3 +1,7 @@
+# [BV] File này: Admin soạn thẻ ôn (flashcard) cho lịch ôn Leitner; 6 loại thẻ, loại nhạc lý thì Engine tự tính mặt sau.
+# [BV] Ai gọi: admin/router.py ← CardsPanel.tsx trong tab Bài học.
+# [BV] Vào → ra: mặt trước + loại thẻ (+ ký hiệu) → thẻ ReviewItem id <bài>-R01...; xóa là xóa mềm.
+# [BV] Thầy hỏi "Leitner là gì?" → 5 hộp, đúng thì lên hộp sau (ôn lại sau 1-2-4-8-16 ngày), sai thì về hộp 1.
 """Quản trị viên soạn thẻ ôn (FR-ADM-31..34, Phúc 6A, 25/11/2026).
 
 Thẻ ôn đi theo lịch Leitner (ADR-002): một thẻ gồm mặt trước (câu hỏi), mặt sau (đáp án) và cách chấm. Thẻ seed (L01-F01…)
@@ -42,6 +46,7 @@ def _s(value: Any, size: int) -> str:
 
 
 def _engine_back(q: dict[str, Any]) -> str:
+    # [BV] Thẻ hợp âm/âm giai/quãng/bậc: đáp án do Music Engine tính, Admin không tự gõ.
     out = la._engine_answer(q)
     if isinstance(out, list):
         return "–".join(out)

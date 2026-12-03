@@ -1,3 +1,7 @@
+# [BV] File này: tính số liệu cho tab Thống kê: người học, lượt làm theo ngày, tỉ lệ đúng, phân bố mastery.
+# [BV] Ai gọi: admin/router.py GET /admin/stats ← StatsTab.tsx + Charts.tsx.
+# [BV] Vào → ra: số ngày (7–90) → JSON các dãy số để vẽ biểu đồ.
+# [BV] Thầy hỏi "lượt Admin làm thử có bị tính không?" → không: lọc is_test=false và bỏ người học mô phỏng (is_synthetic).
 """Thống kê cho Quản trị viên: số liệu người học để vẽ biểu đồ. Chỉ tính người học thật, bỏ lượt thử của Admin
 (is_test, nguyên tắc 8) và người học mô phỏng (nguyên tắc 9). Gộp ở Python để chạy giống nhau trên SQLite và PostgreSQL."""
 
@@ -34,6 +38,7 @@ def overview(db: Session, days: int = 30, now: datetime | None = None) -> dict[s
     learners = db.scalars(select(User).where(User.role == "learner", User.is_synthetic.is_(False), User.email.is_not(None))).all()
     learner_ids = {u.id for u in learners}
 
+    # [BV] Chỉ đếm lượt làm thật của người học thật.
     attempts = [a for a in db.scalars(select(Attempt).where(Attempt.is_test.is_(False), Attempt.created_at >= since)).all()
                 if a.user_id in learner_ids]
     review_rows = [r for r, owner in db.execute(

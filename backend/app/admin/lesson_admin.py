@@ -1,3 +1,8 @@
+# [BV] File này: tạo/xóa mềm/sắp xếp bài, thêm khối, và soạn câu luyện tập bằng form (thêm, sửa = phiên bản mới, bỏ câu).
+# [BV] Ai gọi: admin/router.py ← tab Bài học (LessonsTab, ExercisesPanel) và content_import.py.
+# [BV] Vào → ra: form câu hỏi → Music Engine tính đáp án → lưu Exercise + ExerciseVersion; Engine tính khác người soạn thì từ chối.
+# [BV] Thầy hỏi "sửa câu có làm sai điểm cũ không?" → không: sửa là thêm phiên bản mới, lượt làm cũ chấm theo phiên bản cũ.
+# [BV] Lưu ý: docstring bên dưới còn ghi "form câu hỏi chỉ mở cho bài M-/AI-"; từ 02/12 (ADR-044) câu của bài gốc L01–L12 cũng sửa được.
 """Quản trị viên tạo, xóa, sắp xếp bài và soạn câu luyện tập bằng form (FR-ADM-13/15/16, FR-ADM-24..29; Phúc 1A, 5A).
 
 Bài do seed tạo (L01…) vẫn sửa chữ qua lớp bản sửa (ADR-023) và đổi câu qua curriculum_specs (ADR-006): seed chạy lại mỗi
@@ -41,6 +46,7 @@ def _lesson(db: Session, lesson_id: str, *, alive: bool = True) -> Lesson:
     return lesson
 
 
+# [BV] Từ ADR-044: câu hỏi sửa được ở MỌI bài; seed khởi động lại không ghi đè câu Admin đã sửa.
 def _exercises_editable(lesson: Lesson) -> None:
     """Câu luyện tập sửa được ở MỌI bài, kể cả bài gốc L01–L12 (góp ý thầy 02/12/2026, Phúc chọn A, ADR-044).
     Sửa = thêm phiên bản mới (bản cũ giữ để chấm lượt cũ); seed thấy câu đã có trong nhật ký Quản trị viên thì không ghi đè."""
@@ -68,6 +74,7 @@ def create_lesson(db: Session, admin: User, title: str, objectives: Any, block_t
     paras = _clean_lines(paragraphs, 30, 2000)
     if not title or not block_title or not paras:
         raise AdminContentError("LESSON_INCOMPLETE", "Bài cần tên, tiêu đề khối lý thuyết đầu tiên và ít nhất một đoạn văn.")
+    # [BV] Bài Admin tạo có mã M-..., ẩn sẵn tới khi Admin bấm hiện.
     lesson_id = lesson_id or f"M-{uuid4().hex[:8]}"
     order = (db.scalar(select(func.max(Lesson.order_index))) or 0) + 1
     has_custom = db.scalar(select(func.count()).select_from(Lesson).where(Lesson.sort_key.is_not(None))) or 0
@@ -198,6 +205,7 @@ def reorder_blocks(db: Session, admin: User, lesson_id: str, block_ids: list[str
     return block_ids
 
 
+# [BV] Xóa bài = xóa mềm (gán deleted_at), khôi phục được bằng restore_lesson.
 def delete_lesson(db: Session, admin: User, lesson_id: str) -> dict[str, Any]:
     lesson = _lesson(db, lesson_id)
     lesson.deleted_at = _now()
@@ -258,6 +266,7 @@ def _normalize(db: Session, item: Any) -> dict[str, Any]:
     if q.get("engine_note"):
         note = (q["engine_note"].replace("AI chọn", "Bạn chọn").replace("AI cho là", "Bạn cho là")
                 .replace("Engine sửa thành", "Engine tính là"))
+        # [BV] Admin chọn đáp án khác Engine → báo lỗi, KHÔNG tự sửa giúp (Engine là nguồn sự thật nhạc lý).
         raise AdminContentError("ENGINE_DISAGREES", f"Music Engine tính đáp án khác bạn chọn: {note} "
                                 "Sửa đáp án hoặc đề rồi lưu lại.", 409)
     if q["kind"] != "open" and not q.get("explanation"):
@@ -320,6 +329,7 @@ def _revise_exercise(db: Session, ex: Exercise, q: dict[str, Any]) -> int | None
     _keep_seed_grading(snap, latest, q, ex.skill_id)
     if content_hash(snap) == latest.content_hash or _same_content(snap, latest):
         return None   # chỉ khác ghi chú form/dòng nguồn "Quản trị viên sửa" thì coi như không sửa gì
+    # [BV] Phiên bản mới = số cũ + 1; bản cũ giữ nguyên trong bảng exercise_versions.
     version = latest.version + 1
     # ADR-006: phiên bản đã phát hành bất biến; sửa đề/đáp án/cách chấm = thêm bản mới, bản cũ giữ để chấm lại lượt cũ.
     db.add(ExerciseVersion(id=f"{ex.id}-v{version}", exercise_id=ex.id, version=version, **snap, status="published",

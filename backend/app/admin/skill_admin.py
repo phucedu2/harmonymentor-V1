@@ -1,3 +1,7 @@
+# [BV] File này: quản lý kỹ năng, ngưỡng mastery, kỹ năng tiên quyết (học A trước B) và nguồn tài liệu.
+# [BV] Ai gọi: admin/router.py ← mục "Nâng cao" trong tab Bài học (SkillsSection.tsx).
+# [BV] Vào → ra: tên/mã kỹ năng, cặp tiên quyết → lưu bảng skills, skill_prerequisites; thêm cạnh tạo vòng lặp → 409.
+# [BV] Thầy hỏi "chống vòng lặp tiên quyết thế nào?" → trước khi thêm "A cần B", duyệt đồ thị (DFS) xem B đã cần A chưa; có thì từ chối.
 """Quản trị viên quản lý kỹ năng, kỹ năng tiên quyết và nguồn tài liệu (FR-ADM-18..22, FR-ADM-38; Phúc 1A, 24/11/2026).
 
 Seed chạy lại mỗi lần khởi động: ghi lại tên/miền của kỹ năng seed (skill_graph.SKILLS), thêm lại cạnh tiên quyết seed
@@ -110,6 +114,7 @@ def update_skill(db: Session, admin: User, skill_id: str, name: str, domain: str
     return {"id": skill.id, "name": skill.name, "domain": skill.domain, "group_code": skill.group_code}
 
 
+# [BV] Ngưỡng mastery mỗi kỹ năng: "đủ học tiếp" (mặc định 0,60) và "thành thạo" (0,80).
 def set_thresholds(db: Session, admin: User, skill_id: str, ready: Any, mastered: Any) -> dict[str, Any]:
     """FR-ADM-23: ngưỡng sẵn sàng/thành thạo riêng của MỌI kỹ năng. Seed chỉ điền ngưỡng khi trống nên không ghi đè."""
     skill = db.get(Skill, skill_id)
@@ -145,6 +150,7 @@ def delete_skill(db: Session, admin: User, skill_id: str) -> None:
 
 # --- tiên quyết ------------------------------------------------------------------------------------------
 
+# [BV] DFS (duyệt theo chiều sâu) bằng ngăn xếp: đi theo các cạnh "cần học trước" từ start, gặp target là có đường.
 def _reaches(db: Session, start: str, target: str) -> bool:
     """Từ `start` đi theo cạnh "cần học trước" có tới `target` không (tìm chu trình trước khi thêm cạnh)."""
     graph: dict[str, set[str]] = {}
@@ -168,6 +174,7 @@ def add_prerequisite(db: Session, admin: User, skill_id: str, prerequisite_id: s
             raise AdminContentError("SKILL_NOT_FOUND", f"Không có kỹ năng “{sid}”.", 404)
     if skill_id == prerequisite_id:
         raise AdminContentError("PREREQ_CYCLE", "Kỹ năng không thể là tiên quyết của chính nó.", 409)
+    # [BV] Ví dụ: đã có "Hợp âm 7 cần Hợp âm ba"; thêm "Hợp âm ba cần Hợp âm 7" → vòng lặp → 409 PREREQ_CYCLE.
     if _reaches(db, prerequisite_id, skill_id):
         # FR-ADM-20: đồ thị phải không có chu trình, nếu không lộ trình và hệ gợi ý không biết học gì trước.
         raise AdminContentError("PREREQ_CYCLE", f"Không thêm được: “{prerequisite_id}” đã (gián tiếp) cần “{skill_id}” học trước, "

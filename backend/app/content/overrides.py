@@ -1,3 +1,7 @@
+# [BV] File này: đặt bản sửa của Admin "đè lên" nội dung gốc (seed) khi hiển thị; biết bài nào đang ẩn/đã xóa.
+# [BV] Ai gọi: trang học (lessons API), content_service.py, lesson_admin.py.
+# [BV] Vào → ra: mã bài → các khối đã áp bản sửa mới nhất; học viên chỉ thấy bản "published", bản "draft" chỉ Admin xem trước.
+# [BV] Thầy hỏi "sao không sửa thẳng vào bảng bài học?" → seed chạy lại mỗi lần khởi động sẽ ghi đè; để bản sửa ở bảng riêng thì không mất.
 """Lớp bản sửa nội dung bài học (ADR-023): đặt bản sửa đã xuất bản của Quản trị viên lên trên nội dung seed.
 
 Seed vẫn là nguồn gốc và chạy mỗi lần khởi động; bản sửa nằm ở bảng riêng nên không bị ghi đè. Học viên chỉ thấy bản

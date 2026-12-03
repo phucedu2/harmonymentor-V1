@@ -1,3 +1,7 @@
+# [BV] File này: sửa chữ khối lý thuyết thành bản nháp, Music Engine soát nhạc lý, rồi mới xuất bản; khôi phục bản cũ; ẩn/hiện bài.
+# [BV] Ai gọi: admin/router.py (nút "Sửa nội dung", "Xuất bản", "Lịch sử", "Ẩn bài" trong tab Bài học).
+# [BV] Vào → ra: nội dung khối mới → bản nháp (ContentRevision) + báo cáo Engine; xuất bản → học viên thấy bản mới.
+# [BV] Thầy hỏi "Admin gõ sai nhạc lý thì sao?" → engine_report() quét nốt/hợp âm trong câu chữ; có chỗ sai thì chặn xuất bản (409) tới khi Admin xác nhận.
 """Quản trị nội dung bài học (ADR-023): sửa khối lý thuyết thành bản nháp, soát bằng Music Engine, xuất bản, khôi phục.
 
 Chỉ sửa được CHỮ của khối (tiêu đề, đoạn văn, ý, thuật ngữ). Loại khối, mã bài tập gắn kèm, danh sách hợp âm, nút mở
@@ -32,6 +36,7 @@ class AdminContentError(Exception):
         self.code, self.message, self.status = code, message, status
 
 
+# [BV] Nhật ký Quản trị: mọi thao tác sửa/xuất bản/ẩn đều ghi ai làm, làm gì, lúc nào (bảng admin_audit_log).
 def audit(db: Session, actor: User, action: str, target_type: str, target_id: str, detail: dict[str, Any] | None = None) -> None:
     db.add(AdminAuditLog(actor_id=actor.id, action=action, target_type=target_type, target_id=target_id, detail=detail or {}))
 
@@ -172,6 +177,7 @@ def publish(db: Session, actor: User, revision_id: str, acknowledge_engine_flags
     if revision is None or revision.kind != "block":
         raise AdminContentError("REVISION_NOT_FOUND", "Không có bản sửa này.", 404)
     report = engine_report(revision.payload)
+    # [BV] Engine thấy câu chữ mâu thuẫn nhạc lý → trả 409 ENGINE_FLAGS; Admin phải sửa hoặc tích "đã xem" mới xuất bản được.
     if report["contradicted"] and not acknowledge_engine_flags:
         raise AdminContentError("ENGINE_FLAGS", "Music Engine báo có chỗ có thể sai nhạc lý. Hãy sửa, hoặc xác nhận đã xem rồi xuất bản.", 409)
     revision.status = "published"
@@ -216,6 +222,7 @@ def history(db: Session, lesson_id: str, block_id: str) -> list[dict[str, Any]]:
              "published_at": r.published_at, "payload": r.payload} for r in rows]
 
 
+# [BV] Ẩn bài = thêm 1 dòng bản sửa có hidden=true (không xóa dữ liệu), bỏ ẩn thì thêm dòng hidden=false.
 def set_hidden(db: Session, actor: User, lesson_id: str, hidden: bool) -> dict[str, Any]:
     if db.get(Lesson, lesson_id) is None:
         raise AdminContentError("LESSON_NOT_FOUND", "Không có bài này.", 404)
