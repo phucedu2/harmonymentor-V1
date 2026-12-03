@@ -1,6 +1,6 @@
 # Tài liệu ôn bảo vệ của Phúc
 
-Người dùng: Trần Thiên Phúc (frontend, âm thanh, UX, Admin, AI soạn bài, trang chủ).
+Người ôn: Trần Thiên Phúc (frontend, âm thanh, UX, Admin, AI soạn bài, trang chủ).
 Viết theo nhánh `phuc-music` ngày 03/12/2026. Số dòng ghi trong tài liệu là số dòng trên nhánh ghi chú bảo vệ (đã có comment `[BV]`).
 Đọc hết khoảng 30 phút. Trong code, tìm chữ `[BV]` để thấy ghi chú ngay chỗ thầy hay hỏi.
 
@@ -123,7 +123,7 @@ flowchart LR
   C -. chạy nền .-> D[Có tài khoản? gửi thư mã 30 phút]
   D --> E[/dat-lai-mat-khau#token/]
   E --> F[POST /auth/reset-password]
-  F --> G[Đổi hash, đánh dấu mã đã dùng,\nthu hồi mọi refresh token]
+  F --> G[Đổi hash, đánh dấu mã đã dùng,<br/>thu hồi mọi refresh token]
 ```
 
 1. Giới hạn: 3 lần/email/giờ và 10 lần/IP/giờ (`rate_limit.py:86`).
@@ -163,7 +163,7 @@ flowchart LR
   B -->|≥ 0,60| C[Chia chương ≤15 trang]
   P --> C
   C --> D[Gemini soạn JSON]
-  D --> E[Engine chọn đáp án,\nviết lời giải]
+  D --> E[Engine chọn đáp án,<br/>viết lời giải]
   E --> F[Cờ: chép nguyên văn, trùng câu...]
   F --> G[Admin sửa = duyệt]
   G --> H[Xuất bản: bài AI-xxxxxxxx, đang ẩn]
@@ -181,7 +181,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  A[Chọn hợp âm + phong cách] --> B[POST /composition/arrangement\nhoặc /composition/song]
+  A[Chọn hợp âm + phong cách] --> B[POST /composition/arrangement<br/>hoặc /composition/song]
   B --> C[Engine ra nốt của hợp âm]
   C --> D[Phối: bass, piano, trống... theo phách]
   D --> E[JSON nốt + thời điểm]
