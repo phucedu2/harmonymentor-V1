@@ -1,3 +1,7 @@
+// [BV] File này: hàm http() mọi trang dùng để gọi API: tự gắn access token, đọc lỗi, tự refresh khi gặp 401.
+// [BV] Ai gọi: authApi.ts, adminApi, các trang học... (mọi chỗ gọi backend).
+// [BV] Vào → ra: đường dẫn API + dữ liệu → JSON trả về, hoặc ném ApiRequestError (code, message, status).
+// [BV] Thầy hỏi "token lưu ở đâu?" → access token chỉ ở biến trong bộ nhớ (không localStorage); refresh token ở cookie httpOnly.
 // Lớp gọi API dùng chung: gắn access token, đọc lỗi theo SRS 7.4, tự refresh một lần khi 401 (ADR-004).
 export const API_BASE = "/api/v1";
 
@@ -36,6 +40,7 @@ export class ApiRequestError extends Error {
 }
 
 // Token chỉ nằm trong bộ nhớ, không ghi localStorage: tải lại trang thì lấy lại qua cookie refresh.
+// [BV] Lưu trong biến JS: đóng tab là mất, script lạ cũng khó lấy hơn localStorage. Tải lại trang thì xin lại bằng cookie.
 let accessToken: string | null = null;
 let refreshInFlight: Promise<AuthResponse | null> | null = null;
 const sessionListeners = new Set<(session: AuthResponse | null) => void>();
@@ -85,6 +90,7 @@ async function rawFetch(path: string, init: RequestInit, withToken: boolean): Pr
   const headers = new Headers(init.headers);
   // FormData tự đặt Content-Type kèm boundary; ép JSON ở đây sẽ làm hỏng tải tệp lên.
   if (init.body !== undefined && !(init.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  // [BV] Gắn vé vào header "Authorization: Bearer <JWT>" cho backend kiểm (deps.get_current_user).
   if (withToken && accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   try {
     return await fetch(API_BASE + path, { ...init, headers, credentials: "same-origin" });
@@ -95,6 +101,7 @@ async function rawFetch(path: string, init: RequestInit, withToken: boolean): Pr
 
 /** Đổi cookie refresh lấy access token mới; các lời gọi đồng thời dùng chung một request
  *  vì refresh token bị xoay vòng, gọi hai lần song song sẽ làm lần sau thất bại. */
+// [BV] Nhiều request cùng gặp 401 thì chỉ gửi 1 lần /auth/refresh (dùng chung refreshInFlight), vì token xoay vòng.
 export function refreshSession(): Promise<AuthResponse | null> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
@@ -112,6 +119,7 @@ type HttpOptions = { auth?: boolean };
 
 export async function http<T>(path: string, init: RequestInit = {}, { auth = true }: HttpOptions = {}): Promise<T> {
   let res = await rawFetch(path, init, auth);
+  // [BV] Luồng tự refresh: API trả 401 (vé hết hạn) → gọi /auth/refresh → có vé mới thì gửi lại đúng request đó 1 lần.
   if (res.status === 401 && auth && accessToken) {
     const session = await refreshSession().catch(() => null);
     if (session) res = await rawFetch(path, init, true);

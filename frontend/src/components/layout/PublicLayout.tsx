@@ -1,3 +1,6 @@
+// [BV] File này: khung các trang công khai (trang chủ, đăng nhập, đăng ký...): đầu trang có logo + nút, chân trang.
+// [BV] Ai gọi: App.tsx, nhóm route không cần đăng nhập.
+// [BV] Vào → ra: trạng thái đăng nhập → hiện nút "Vào học" (đã đăng nhập) hoặc "Đăng nhập/Đăng ký".
 import { Suspense } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";

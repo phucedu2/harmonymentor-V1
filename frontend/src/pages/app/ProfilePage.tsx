@@ -1,3 +1,7 @@
+// [BV] File này: trang Hồ sơ (/app/ho-so): xem/sửa tên, nhạc cụ, ảnh con vật; có thẻ Bảo mật để đổi mật khẩu.
+// [BV] Ai gọi: menu ảnh đại diện góc phải → "Hồ sơ".
+// [BV] Vào → ra: GET /me để hiện, PATCH /me để lưu; trả user mới cập nhật lên AuthProvider.
+// [BV] Thầy hỏi "sửa role thành admin qua PATCH /me được không?" → không: schema ProfilePatchIn chỉ nhận tên, nhạc cụ, ảnh.
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../auth/AuthProvider";

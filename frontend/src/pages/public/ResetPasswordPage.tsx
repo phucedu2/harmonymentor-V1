@@ -1,3 +1,7 @@
+// [BV] File này: trang Đặt lại mật khẩu (/dat-lai-mat-khau#token=...), mở từ liên kết trong email.
+// [BV] Ai gọi: người dùng bấm liên kết trong thư quên mật khẩu.
+// [BV] Vào → ra: token (sau #) + mật khẩu mới → kiểm token (/auth/reset-password/check) → POST /auth/reset-password → về trang đăng nhập.
+// [BV] Thầy hỏi "liên kết dùng lại được không?" → không: dùng 1 lần, hạn 30 phút; đặt xong mọi phiên cũ bị đăng xuất.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { authApi, passwordRules, takeTokenFromHash } from "../../auth/authApi";
@@ -29,6 +33,7 @@ export default function ResetPasswordPage() {
     if (token.current === null) token.current = takeTokenFromHash();
     if (!token.current) { setPhase({ kind: "invalid" }); return; }
     let alive = true;
+    // [BV] Hỏi máy chủ token còn hạn không TRƯỚC khi cho gõ mật khẩu; hỏng thì hiện màn "liên kết hết hạn".
     authApi.checkResetToken(token.current)
       .then((r) => { if (alive) setPhase({ kind: "ready", emailMasked: r.email_masked }); })
       .catch(() => { if (alive) setPhase({ kind: "invalid" }); });
@@ -59,6 +64,7 @@ export default function ResetPasswordPage() {
     setSubmitting(true);
     try {
       await authApi.resetPassword(token.current ?? "", password);
+      // [BV] Không tự đăng nhập sau khi đặt lại: bắt đăng nhập bằng mật khẩu mới.
       navigate("/dang-nhap?da-dat-lai=1", { replace: true });
     } catch (err) {
       if (err instanceof ApiRequestError && err.code === "RESET_TOKEN_INVALID") { setPhase({ kind: "invalid" }); return; }

@@ -1,3 +1,7 @@
+// [BV] File này: thanh độ mạnh mật khẩu (Yếu/Khá/Mạnh) + danh sách điều kiện có dấu tích.
+// [BV] Ai gọi: RegisterPage, ResetPasswordPage, SecurityCard (đổi mật khẩu).
+// [BV] Vào → ra: mật khẩu, email → màu + chữ; luôn có chữ đi kèm màu cho người khó phân biệt màu.
+// [BV] Thầy hỏi "tính độ mạnh thế nào?" → tự viết (authApi.passwordStrength): cộng điểm độ dài, loại ký tự; trừ điểm "aaa", "1234".
 import { passwordRules, passwordStrength } from "../../../auth/authApi";
 
 const BAR = ["bg-line", "bg-danger", "bg-warning", "bg-success"] as const;

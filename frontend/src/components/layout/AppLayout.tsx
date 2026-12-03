@@ -1,3 +1,6 @@
+// [BV] File này: khung khu học /app và /admin: thanh menu, ảnh đại diện, nút đăng xuất, vùng hiện trang con.
+// [BV] Ai gọi: App.tsx (route /app/* và /admin, đã bọc RequireAuth).
+// [BV] Vào → ra: user từ useAuth() → menu (admin có thêm mục "Quản trị") + <Outlet/> hiện trang đang mở.
 import { Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
@@ -44,12 +47,14 @@ export default function AppLayout() {
   }, [pathname]);
 
   // Rời /app trước rồi mới xóa phiên; làm ngược lại thì RequireAuth kịp chuyển sang /dang-nhap?next=…
+  // [BV] Đăng xuất: về trang chủ trước rồi mới xóa phiên, tránh bị đẩy sang /dang-nhap.
   const signOut = async () => {
     setLeaving(true);
     navigate("/", { replace: true });
     await logout();
   };
 
+  // [BV] Chỉ admin thấy mục "Quản trị" (chỉ là giao diện; quyền thật do backend kiểm).
   const nav = [...NAV, ...(user?.role === "admin" ? [{ to: "/admin", label: "Quản trị" }] : [])];
 
   return (

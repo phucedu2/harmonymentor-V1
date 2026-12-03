@@ -1,3 +1,7 @@
+// [BV] File này: trang Xác minh email (/xac-minh-email#token=...), mở từ thư "Verify your email".
+// [BV] Ai gọi: người dùng bấm liên kết trong thư gửi lúc đăng ký (hoặc nút "Gửi lại" ở banner).
+// [BV] Vào → ra: token → POST /auth/verify-email → báo thành công hoặc "liên kết hết hạn".
+// [BV] Thầy hỏi "chưa xác minh có học được không?" → được (mức mềm), chỉ hiện banner nhắc.
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../auth/AuthProvider";
 import { authApi, takeTokenFromHash } from "../../auth/authApi";

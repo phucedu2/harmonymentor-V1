@@ -1,3 +1,6 @@
+// [BV] File này: ô nhập mật khẩu dùng lại nhiều nơi: nút hiện/ẩn, cảnh báo Caps Lock, gắn lỗi cho trình đọc màn hình.
+// [BV] Ai gọi: trang Đăng nhập, Đăng ký, Đặt lại mật khẩu, thẻ Bảo mật ở Hồ sơ.
+// [BV] Vào → ra: props như ô input bình thường (label, error, hint) → ô mật khẩu đầy đủ.
 import { useId, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {

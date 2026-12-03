@@ -1,3 +1,6 @@
+// [BV] File này: khung chung của mọi trang tài khoản: trái là bảng thương hiệu (khuông nhạc I–IV–V–I), phải là form.
+// [BV] Ai gọi: LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage.
+// [BV] Vào → ra: tiêu đề, phụ đề, form con → giao diện; dưới 768px chỉ còn form (điện thoại).
 import { useEffect, type ReactNode } from "react";
 import { HarmonyMentorLogo } from "../../../components/brand/HarmonyMentorLogo";
 import "./auth.css";

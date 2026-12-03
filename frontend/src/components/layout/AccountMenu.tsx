@@ -1,3 +1,6 @@
+// [BV] File này: menu ảnh đại diện góc phải: tên, vai trò, "Hồ sơ", "Đăng xuất".
+// [BV] Ai gọi: AppLayout (người học và Quản trị viên dùng chung).
+// [BV] Vào → ra: user + hàm onSignOut → menu bấm/điều khiển được bằng bàn phím (Enter, mũi tên, Esc).
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
