@@ -1,3 +1,6 @@
+// [BV] File này: nhạc cụ phát mẫu thu thật nhiều lớp lực + round-robin; tải mẫu lỗi thì dùng synth dự phòng.
+// [BV] Ai gọi: player.ts (buildBand).
+// [BV] Vào → ra: nốt MIDI + lực + thời điểm → tiếng nhạc cụ.
 // Nhạc cụ mẫu nhiều lớp lực (velocity layer) + round-robin, và synth dự phòng khi chưa tải được mẫu.
 //
 // Vì sao không dùng Tone.Sampler có sẵn: Tone.Sampler chỉ có MỘT lớp cho mỗi nốt, nên đánh nhẹ hay mạnh chỉ là to/nhỏ

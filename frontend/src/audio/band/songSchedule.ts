@@ -1,3 +1,7 @@
+// [BV] File này: hàm thuần tính lịch phát bài dài: chia khối 4 ô, tempo chậm dần, automation, đoạn đang phát.
+// [BV] Ai gọi: player.ts (chế độ Bài hát), SongTimeline (con trỏ phát).
+// [BV] Vào → ra: danh sách nhát + bpm → khối lịch, giây theo phách, mức âm lượng/bộ lọc tại một phách.
+// [BV] Thầy hỏi "sao không xếp lịch cả bài một lần?" → bài 3.000–8.000 nhát làm trình duyệt khựng; xếp trước 1 khối là đủ.
 // Lịch phát bài dài (chế độ Bài hát, ADR-013 đề xuất): hàm thuần, không Tone.js, để test bằng Vitest.
 //
 // Vì sao lên lịch theo khối: bài 2–4 phút có 3 000–8 000 nhát. Đẩy hết lên Transport một lần làm trình duyệt khựng

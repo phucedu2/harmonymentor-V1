@@ -1,3 +1,7 @@
+# [BV] File này: API Harmony Lab: hợp âm theo giọng, gợi ý theo luật, phân tích, phối khí vòng lặp/bài hát, lưu dự án.
+# [BV] Ai gọi: frontend/src/pages/app/CompositionLabPage.tsx (Thắng làm backend chính, em nối giao diện).
+# [BV] Vào → ra: giọng + hợp âm + phong cách + seed → JSON nốt theo phách; dự án lưu theo user_id từ token.
+# [BV] Thầy hỏi "xem được dự án người khác không?" → không: _owned lọc theo user_id, không phải của mình → 404.
 """API Harmony Lab (FR-17, FR-18): mẫu nền, gợi ý theo luật, phân tích, và CRUD dự án theo chủ sở hữu.
 
 Gợi ý không tự sửa dự án (nguyên tắc bất biến 5): API chỉ trả ứng viên, người học bấm "Dùng hợp âm này" rồi
@@ -164,6 +168,7 @@ def _form_dict(form: SongFormIn) -> dict:
 
 
 @router.post("/composition/song")
+# [BV] Chế độ Bài hát: arrange_song() ở song.py dựng Intro/Verse/Chorus...; lỗi (vd quá 160 ô) → 422.
 def composition_song(body: SongIn):
     """Backing track dạng bài hát: đoạn, chuyển đoạn, hook, automation (ADR-013 đề xuất). Cao độ do Music Engine dựng."""
     try:
@@ -294,6 +299,7 @@ def _fill(project: CompositionProject, body: ProjectIn, symbols: list[Optional[s
                                      velocity=e["velocity"]) for e in events]
 
 
+# [BV] Dự án của người khác hoặc đã xóa mềm đều trả 404 (không lộ là có tồn tại).
 def _owned(db: Session, user: User, project_id: str) -> CompositionProject:
     # Dự án của người khác hoặc đã xóa mềm → 404 (nguyên tắc bất biến 4), không lộ là có tồn tại.
     project = db.scalar(select(CompositionProject).where(

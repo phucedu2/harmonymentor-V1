@@ -1,3 +1,4 @@
+# [BV] File này: dữ liệu phong cách jazz (bpm, mẫu trống/phím/bass/guitar viết bằng chuỗi; X mạnh, x thường, . nghỉ). Thắng làm chính.
 """Jazz swing (mới): ride "ding-ding-da-ding", hat pedal 2–4, walking bass, piano rootless comping Charleston."""
 PACK = {
     "label": "Jazz", "description": "Swing: ride ding-ding-da-ding, walking bass, piano rootless, guitar 4 nhát/ô.",

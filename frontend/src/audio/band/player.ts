@@ -1,3 +1,7 @@
+// [BV] File này: "máy phát" backing track: tải mẫu, humanize, xếp lịch từng nhát lên Transport của Tone.js, dừng/đổi tempo.
+// [BV] Ai gọi: CompositionLabPage (nút Phát/Dừng, đổi tempo, mixer).
+// [BV] Vào → ra: bản phối JSON từ backend (nốt theo PHÁCH) + bpm + seed → âm thanh; giây = phách × 60 / BPM, chỉ tính lúc phát.
+// [BV] Thầy hỏi "sao đổi tempo khi đang phát không lệch?" → lịch theo phách trên Transport, Tone.js tự đổi phách ra giây.
 // Phát bản phối bằng ban nhạc mẫu thật (ADR-012 đề xuất). Lịch theo phách trên Transport của Tone.js, nên đổi
 // tempo khi đang phát không làm lệch kênh (tài liệu 04 mục 6.8: giây = phách × 60 / BPM, chỉ tính lúc phát).
 // Mẫu chưa tải được (lỗi mạng, trình duyệt không giải mã .ogg) → tự dùng synth dự phòng, không im lặng.
@@ -175,6 +179,7 @@ class BandPlayer {
     Tone.getTransport().bpm.value = bpm;
   }
 
+  // [BV] Tone.start(): trình duyệt chỉ cho phát âm thanh sau khi người dùng bấm (chính sách autoplay).
   async play(o: PlayOptions): Promise<void> {
     await Tone.start();
     this.stop();
@@ -189,8 +194,10 @@ class BandPlayer {
     transport.bpm.cancelScheduledValues(0);
     transport.bpm.value = o.bpm;
     transport.swing = 0; // swing đã tính trong humanize theo từng phong cách
+    // [BV] Humanize trước khi phát: lệch phách vài ms + lực đổi nhẹ để nghe như người chơi.
     const hits = humanize(arr, { seed: o.seed, bpm: o.bpm, strings });
     this.mixer?.resetAutomation();
+    // [BV] Bài hát: xếp lịch theo khối 4 ô (songSchedule.ts); Vòng lặp: xếp 4 vòng rồi lặp từ vòng 2.
     if (isSong(arr)) this.playSong(o, hits);
     else this.playLoop(o, hits);
     this.mixer?.setVinyl(Boolean(o.vinyl) && arr.fx.lofi);

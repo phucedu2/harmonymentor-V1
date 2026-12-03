@@ -1,7 +1,11 @@
+// [BV] File này: hàm thuần sửa form bài hát (thêm/xóa/đổi chỗ/sửa đoạn), tách riêng để test bằng Vitest.
+// [BV] Ai gọi: CompositionLabPage, SongTimeline.
+// [BV] Vào → ra: form cũ + thao tác → form mới. Luật chuyển đoạn/năng lượng thật vẫn do backend song.py quyết.
 // Thao tác thuần trên form bài hát (thêm/xóa/kéo đổi thứ tự/sửa đoạn), tách khỏi giao diện để test bằng Vitest.
 // Luật nghiệp vụ thật (chuyển đoạn, đột biến, năng lượng) vẫn do backend quyết; ở đây chỉ sửa danh sách đoạn.
 import type { FormSection, ProgressionSlot, SectionType, SongForm, SongLength } from "../../audio/band/types";
 
+// [BV] Giới hạn 160 ô nhịp, khớp MAX_BARS ở backend song.py (bài dài hơn bị từ chối 422 SONG_TOO_LONG).
 export const MAX_SONG_BARS = 160;
 export const BAR_CHOICES = [2, 4, 8, 12, 16];
 

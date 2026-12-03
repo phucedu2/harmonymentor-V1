@@ -1,3 +1,4 @@
+# [BV] File này: dữ liệu phong cách indie (bpm, mẫu trống/phím/bass/guitar viết bằng chuỗi; X mạnh, x thường, . nghỉ). Thắng làm chính.
 """Indie (mới): hat 16 + tambourine, guitar clean chorus rải nốt treo, bass giai điệu, reverb dài."""
 PACK = {
     "label": "Indie", "description": "Hat móc kép, tambourine, guitar clean chorus rải nốt treo, reverb rộng.",

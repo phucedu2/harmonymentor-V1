@@ -1,3 +1,7 @@
+# [BV] File này: bộ phối khí chế độ Vòng lặp: từ vòng hợp âm + phong cách + seed → nốt cho phím, bass, guitar, trống (4 vòng).
+# [BV] Ai gọi: router.py /composition/arrangement; song.py dùng lại các hàm con. (Thắng làm chính.)
+# [BV] Vào → ra: tên hợp âm → nốt MIDI theo phách; tên nốt do Music Engine dựng, file này chỉ chọn quãng tám, nhịp, lực.
+# [BV] Thầy hỏi "sao bấm lại vẫn ra cùng bản nhạc?" → cùng (vòng, phong cách, seed, năng lượng) luôn ra cùng bản (random có seed).
 """Bộ phối khí Harmony Lab (ADR-012 đề xuất): từ vòng hợp âm + phong cách + seed → nốt cho từng nhạc cụ.
 
 Vì sao ở backend: nguyên tắc "cao độ do Music Engine tính" và dự án lưu `drum_events` (tài liệu 04 Bảng 8).

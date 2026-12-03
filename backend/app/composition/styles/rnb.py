@@ -1,3 +1,4 @@
+# [BV] File này: dữ liệu phong cách rnb (bpm, mẫu trống/phím/bass/guitar viết bằng chuỗi; X mạnh, x thường, . nghỉ). Thắng làm chính.
 """R&B / Soul (mới): swing 16 nhẹ, snare + clap trễ, hat 16, conga/shaker/triangle, phím điện m9/maj9 rải chậm."""
 PACK = {
     "label": "R&B", "description": "Nhịp 16 lắc nhẹ, snare + clap trễ phách, conga và shaker, phím điện rải chậm.",

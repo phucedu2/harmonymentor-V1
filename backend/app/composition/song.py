@@ -1,3 +1,7 @@
+# [BV] File này: dựng bài hát có cấu trúc Intro/Verse/Pre/Chorus/Bridge/Outro từ 1–3 vòng hợp âm, có chuyển đoạn, hook, kết bài.
+# [BV] Ai gọi: router.py POST /composition/song. (Thắng làm chính, em làm dòng thời gian + phát ở frontend.)
+# [BV] Vào → ra: giọng + phong cách + form (danh sách đoạn) + seed + năng lượng → JSON nốt theo phách, đoạn, automation.
+# [BV] Thầy hỏi "Chorus to hơn Verse thế nào?" → mỗi đoạn có năng lượng 1–5 (ENERGY_RECIPE): năng lượng cao thì thêm nhạc cụ, nốt cao hơn, to hơn.
 """Bộ dựng bài hát Harmony Lab (ADR-013 đề xuất): từ 1–3 vòng hợp âm → backing track có cấu trúc đoạn.
 
 Vì sao tách khỏi `arranger.arrange`: chế độ Vòng lặp phải giữ y nguyên từng nốt của bản v1 (QĐ 2A), nên file này
@@ -28,6 +32,7 @@ from .arranger import (
 from .styles import PACKS, char_velocity, pattern_for
 
 SONG_VERSION = 2
+# [BV] Ràng buộc 160 ô nhịp (~6 phút ở 100 BPM): giữ thời gian dựng và số dòng lưu CSDL trong giới hạn.
 MAX_BARS = 160          # giới hạn cứng: thời gian dựng + số dòng drum_events (ADR-013)
 MAX_SECTIONS = 32
 
@@ -54,6 +59,7 @@ ENDING_LABELS = {"fade": "nhỏ dần", "ritardando_fermata": "chậm dần + ng
 #   top: dời đỉnh thế bấm phím (nửa cung) · lh: tay trái quãng tám (piano) · db: âm lượng tổng của đoạn (automation)
 # db hiệu chỉnh theo số đo 02/11/2026: chỉ riêng mật độ lớp đã làm Chorus to hơn Verse ~3 LU, bản đầu (-4 → 0 dB)
 # đo được +7,2 LU và đỉnh -0,2 dBTP; nên chênh dB giữa các mức để nhỏ và hạ cả đường 2 dB cho limiter dư chỗ.
+# [BV] Công thức năng lượng: level (độ dày), bass/guitar bật mức nào, top (đẩy nốt cao), db (âm lượng).
 ENERGY_RECIPE = {
     1: {"level": 1, "bass": 1, "guitar": 1, "notes": 3, "top": -3, "lh": False, "db": -4.5},
     2: {"level": 2, "bass": 1, "guitar": 1, "notes": 3, "top": -3, "lh": False, "db": -2.5},
@@ -61,6 +67,7 @@ ENERGY_RECIPE = {
     4: {"level": 3, "bass": 3, "guitar": 3, "notes": None, "top": 3, "lh": True, "db": -2.0},
     5: {"level": 3, "bass": 3, "guitar": 3, "notes": None, "top": 5, "lh": True, "db": -1.5},
 }
+# [BV] Hook giai điệu đặt ở C5–E6, trên tầm giọng hát để không lấn giọng.
 HOOK_RANGE = (72, 88)    # C5–E6: trên tầm giọng hát (nguyên tắc 4)
 HOOK_CONTOURS = ([0, 1, 2, -1], [0, -1, -2, 1], [0, 2, 1, 0], [0, 1, 0, -1], [0, -2, -1, 1], [0, 1, 1, -2])
 
@@ -226,6 +233,7 @@ class Sec:
         return (self.start_bar + self.bars) * BEATS_PER_BAR
 
 
+# [BV] Chuyển đoạn "auto": luật theo loại đoạn, vd trước Chorus thường có snare build/fill lớn.
 def _default_transition(style: str, cur: str, nxt: Optional[str]) -> str:
     """Luật chuyển đoạn khi form để "auto" (sổ tay mục C)."""
     rules = PACKS[style]["song"].get("transitions", {})
@@ -245,6 +253,7 @@ def _default_transition(style: str, cur: str, nxt: Optional[str]) -> str:
     return "fill_small"
 
 
+# [BV] 1–3 "đột biến" (drop, stop-time...) chọn theo seed để bài không đều đều.
 def _pick_surprises(style: str, secs: list[Sec], explicit: set[int], seed: int) -> list[dict]:
     """1–3 "đột biến" ở ranh giới đoạn, theo seed, trong danh sách cho phép của phong cách (nguyên tắc 5)."""
     allowed = PACKS[style]["song"]["surprises"]
@@ -615,6 +624,7 @@ def _transpose_symbol(symbol: str, interval: str) -> str:
     return out.symbol
 
 
+# [BV] Luồng chính: trải form thành ô nhịp → dựng từng ô theo năng lượng → chèn chuyển đoạn, kết bài, automation.
 def arrange_song(key: str, style: str, form: dict, seed: int = 1, energy: int = 2, bpm: Optional[int] = None) -> dict:
     if style not in PACKS:
         raise SongError("UNKNOWN_STYLE", f"Phong cách {style!r} không có.")

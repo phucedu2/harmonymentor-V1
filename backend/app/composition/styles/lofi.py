@@ -1,3 +1,4 @@
+# [BV] File này: dữ liệu phong cách lofi (bpm, mẫu trống/phím/bass/guitar viết bằng chuỗi; X mạnh, x thường, . nghỉ). Thắng làm chính.
 """Lo-fi (id cũ "lofi"): swing 16 nhẹ, snare "lười" trễ phách, Rhodes/FM piano maj7–m9 ngân dài, vinyl."""
 PACK = {
     "label": "Lo-fi", "description": "Nhịp lắc nhẹ, snare trễ, phím điện maj7/9 ngân dài, có tiếng đĩa than.",

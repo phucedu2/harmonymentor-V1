@@ -1,3 +1,6 @@
+// [BV] File này: tải mẫu âm thanh lười (chỉ khi bấm Phát, đúng phong cách đang chọn), có % tiến độ và cache.
+// [BV] Ai gọi: player.ts.
+// [BV] Vào → ra: danh sách nhạc cụ cần → file mẫu trong /samples (nguồn CC0/CC BY, ghi công ở CREDITS.md).
 // Tải mẫu âm thanh lười (chỉ khi bấm Phát), theo phong cách đang chọn, có tiến độ % và cache.
 // Mẫu nằm ở /samples (frontend/public/samples, dựng bằng scripts/samples/build_samples.py, ghi công ở CREDITS.md).
 // Cache Storage giữ file nén giữa các lần mở trang; bộ nhớ RAM chỉ giữ bản đã giải nén của nhạc cụ đang dùng.

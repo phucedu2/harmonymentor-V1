@@ -1,3 +1,4 @@
+# [BV] File này: dữ liệu phong cách bossa (bpm, mẫu trống/phím/bass/guitar viết bằng chuỗi; X mạnh, x thường, . nghỉ). Thắng làm chính.
 """Bossa nova (id cũ "bossa"): rim click clave bossa, kick 1 và 'a' của 2/4, bass gốc–năm, guitar nhát chặn lệch phách."""
 PACK = {
     "label": "Bossa nova", "description": "Cảm giác 2, rim click theo clave, bass gốc–năm, hợp âm 7/9 nảy lệch phách.",

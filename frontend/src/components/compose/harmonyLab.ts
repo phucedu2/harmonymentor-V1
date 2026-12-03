@@ -1,3 +1,6 @@
+// [BV] File này: logic thuần của Harmony Lab: hợp âm của giọng, vòng mẫu I–vi–IV–V, đổi giọng, đổi số ô.
+// [BV] Ai gọi: CompositionLabPage.
+// [BV] Vào → ra: danh sách hợp âm Engine trả (/composition/options) + giọng → dãy tên hợp âm; không tự dựng tên hợp âm.
 // Logic thuần của Harmony Lab (phuc-music Bước 4), tách riêng để test bằng Vitest.
 // Mọi hợp âm lấy từ danh sách Music Engine trả về (`/composition/options`), không tự dựng tên hợp âm.
 import type { ComposeOptions } from "../../api";
