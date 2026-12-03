@@ -87,8 +87,10 @@ Tắt hẳn Qdrant bằng `RAG_ENABLED=0`.
 
 - 02/12/2026, cloud, `python -c "from app.rag.sources import lesson_records; print(len(lesson_records()))"`:
   **82 đoạn** từ các bài chính thức (L01 nhiều nhất: 16 đoạn).
-- Kiểm Qdrant thật trên máy Phúc (container `qdrant` có chạy không, số điểm trong collection): **chưa chạy**. Máy Phúc chưa
-  kết nối được từ phiên này; lệnh để Phúc tự chạy ở mục 7.
+- 03/12/2026, máy Phúc (Docker Desktop, `docker compose exec api python -m app.rag.ingest --source all --stats`):
+  container `hm-phuc-music-qdrant-1` (qdrant v1.12.4) **chạy, healthy**; collection `harmony_knowledge`, 384 chiều,
+  **83 điểm** (`lessons` 83, `corpus` 0). Lệch 1 so với 82 đoạn đo trên cloud ngày 02/12 vì máy Phúc có thêm một đoạn bài
+  học; chưa tra ra đoạn nào.
 
 ## 7. Kiểm Qdrant trên máy Phúc (5 phút)
 
@@ -97,7 +99,9 @@ cd "D:\aptech\Music Tutor v1\hm-phuc-music"
 docker compose ps qdrant                         # phải thấy trạng thái "running"
 docker compose up -d qdrant                      # nếu chưa chạy
 docker compose exec api python -m app.rag.ingest --source all --stats
-curl http://localhost:6333/collections/harmony_knowledge   # xem "points_count"
+# Qdrant KHÔNG mở cổng 6333 ra máy Windows (docker ps chỉ hiện "6333-6334/tcp"), nên curl localhost bị từ chối.
+# Hỏi từ bên trong mạng Docker, qua container api:
+docker compose exec api python -c "import urllib.request as u; print(u.urlopen('http://qdrant:6333/collections/harmony_knowledge').read().decode())"
 ```
 
 Thầy nói container Qdrant trên máy chưa chạy: nguyên nhân thường là đã `docker compose up api web` mà không có `qdrant`, hoặc
