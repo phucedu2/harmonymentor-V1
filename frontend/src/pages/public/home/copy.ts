@@ -1,3 +1,5 @@
+// [BV] File này: toàn bộ chữ của các mục trang chủ (lộ trình, đầu ra, tính năng, footer); sửa chữ ở đây, không đụng code.
+// [BV] Ai gọi: HomePage, RoadmapSection, OutcomesSection, FeatureBento, SiteFooter.
 // Toàn bộ chữ của các mục mới ở trang chủ nằm ở đây để nhóm sửa nội dung mà không phải đụng vào code.
 // Quy tắc: chỉ hứa những gì bài học và bài tập thật sự dạy; mọi CON SỐ (số bài, số câu, thời lượng)
 // đều tính từ API /lessons, không viết tay ở file này.

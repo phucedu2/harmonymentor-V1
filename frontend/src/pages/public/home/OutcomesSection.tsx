@@ -1,3 +1,4 @@
+// [BV] File này: mục "Bạn sẽ học gì và làm được gì" (Hiểu / Nghe và chơi / Tạo ra), chữ lấy từ copy.ts.
 import { outcomes } from "./copy";
 
 /** "Bạn sẽ học gì và làm được gì": 3 cột Hiểu / Nghe và chơi / Tạo ra. */

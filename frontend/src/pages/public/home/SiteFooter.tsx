@@ -1,3 +1,5 @@
+// [BV] File này: chân trang chung (trang chủ + trang công khai): liên kết sản phẩm, nhóm thực hiện, liên hệ.
+// [BV] Ai gọi: PublicLayout.
 import { Link } from "react-router";
 import { useAuth } from "../../../auth/AuthProvider";
 import { Logo } from "../../../components/layout/Logo";

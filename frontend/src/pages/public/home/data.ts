@@ -1,3 +1,6 @@
+// [BV] File này: hook lấy dữ liệu trang chủ: danh sách bài công khai (gọi API 1 lần dùng chung), tải lười khi mục sắp hiện.
+// [BV] Ai gọi: các mục trang chủ.
+// [BV] Vào → ra: React Query + IntersectionObserver → dữ liệu bài học khi người dùng cuộn tới gần.
 import { useEffect, useRef, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api, type LessonSummary } from "../../../api";

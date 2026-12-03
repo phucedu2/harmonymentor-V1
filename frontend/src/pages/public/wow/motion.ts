@@ -1,3 +1,7 @@
+// [BV] File này: tải lười GSAP + ScrollTrigger + Lenis (~45 KB gzip) chỉ khi trang chủ cần, không nằm trong gói chung.
+// [BV] Ai gọi: WowScenes, RoadmapSection.
+// [BV] Vào → ra: loadMotion() → Promise chứa 3 thư viện hoạt ảnh.
+// [BV] Thầy hỏi "GSAP để làm gì?" → thư viện hoạt ảnh; ScrollTrigger gắn hoạt ảnh theo vị trí cuộn, Lenis làm cuộn mượt.
 // FE-026: GSAP + ScrollTrigger + Lenis (~45 KB gzip) chỉ tải khi trang chủ cần, không nằm trong gói chung.
 // Trước đây import tĩnh ở WowScenes nên mọi trang (/app, /admin…) đều phải tải. Tách cả HomePage (lazy route)
 // đã thử ở đợt 4 và làm CLS/LCP trang chủ xấu đi, nên ở đây chỉ tách thư viện chuyển động: khung trang chủ vẫn

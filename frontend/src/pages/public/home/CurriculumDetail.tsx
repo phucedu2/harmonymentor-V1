@@ -1,3 +1,5 @@
+// [BV] File này: mục "Chương trình chi tiết": từng bài với mục tiêu, số câu, thời lượng, lấy từ API.
+// [BV] Ai gọi: HomePage.
 import { useState } from "react";
 import { Link } from "react-router";
 import type { LessonSummary } from "../../../api";

@@ -1,3 +1,4 @@
+// [BV] File này: kích thước ảnh chụp trang chủ, do script sinh tự động (không sửa tay).
 // Tệp này do scripts/chup-anh-trang-chu.cjs sinh ra cùng lúc với ảnh trong public/home. Đừng sửa tay.
 export const SHOT_SIZE: Record<string, [number, number]> = {
   "kiem-tra-dau-vao": [
