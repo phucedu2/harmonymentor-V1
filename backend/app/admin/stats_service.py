@@ -90,7 +90,9 @@ def overview(db: Session, days: int = 30, now: datetime | None = None) -> dict[s
         cell[1] += right
     skills = sorted(({"skill_id": sid, "name": skill_names.get(sid, sid), "first_try_total": n, "first_try_correct_rate": round(r / n, 3)}
                      for sid, (n, r) in per_skill.items() if n), key=lambda x: x["first_try_correct_rate"])
-    hardest = sorted(({"exercise_id": eid, "first_try_total": n, "first_try_correct_rate": round(r / n, 3)}
+    # Hiện đề câu thay cho mã câu (góp ý thầy 02/12: giao diện không lộ mã nội bộ).
+    prompts = {e.id: e.prompt for e in db.scalars(select(Exercise).where(Exercise.id.in_(list(per_exercise)))).all()} if per_exercise else {}
+    hardest = sorted(({"exercise_id": eid, "prompt": prompts.get(eid, eid), "first_try_total": n, "first_try_correct_rate": round(r / n, 3)}
                       for eid, (n, r) in per_exercise.items() if n >= 3), key=lambda x: x["first_try_correct_rate"])[:8]
 
     # --- mastery ---

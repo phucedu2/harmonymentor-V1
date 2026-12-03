@@ -81,3 +81,4 @@ Các giai đoạn 0.2 → 2.3 là lộ trình của bản code gốc (zip v0.1.0
 - Báo cáo PR vẫn ở [`docs/bao-cao/`](../bao-cao/), ảnh và minh chứng chấm điểm ở [`docs/minh-chung/`](../minh-chung/), quyết định ở [`docs/decisions/`](../decisions/).
 - Đặc tả dùng chung cho nhiều giai đoạn (`SKILL_GRAPH.md`, `LESSON_SPECIFICATIONS.md`, `CURRICULUM_SOURCE_MATRIX.md`) và minh chứng mốc chấm (`CP1_*.md`) giữ ở `docs/`.
 - 29/11/2026 — [ADR-043](../decisions/ADR-043-sua-loi-thu-nhieu-tai-lieu.md): ba sửa sau khi thử AI soạn bài với 5 tài liệu thật (sàn từ vựng cổng nhạc lý, trần token khi JSON bị cắt, bỏ phần kiểm quãng khỏi câu nhịp).
+- 02/12/2026 — [Góp ý thầy buổi xem demo](gop-y-thay-0212/PHAN_TICH_GOP_Y.md): bỏ nhãn nội bộ khỏi giao diện, thẻ ghi nhớ tổng hợp ở Luyện tập, câu khó hơn ở Bài 1, lời dẫn Sáng tác.

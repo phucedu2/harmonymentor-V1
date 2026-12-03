@@ -24,6 +24,7 @@ import NotationStaff from "../../components/music/NotationStaff";
 import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
 import { Badge, Card, CardTitle, ChipButton, Kicker, PageHeading, ToggleGroup } from "../../components/ui/Page";
+import ComposeGuide from "../../components/compose/ComposeGuide";
 import { PageLoader } from "../../components/ui/PageLoader";
 
 const CHANNEL_LABELS: Record<BandChannel, string> = { chords: "Hợp âm", bass: "Bass", guitar: "Guitar", drums: "Trống", hook: "Hook", strings: "Dây (cello)" };
@@ -325,6 +326,7 @@ export default function CompositionLabPage() {
       Ghép một vòng hợp âm, chọn nhạc nền rồi bấm Phát. Muốn nghe như một bài hát có Intro, Verse, Chorus, bấm "Dựng thành bài hát".
     </PageHeading>
 
+    <ComposeGuide />
     {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
 
     {/* Thanh điều khiển: giọng, tốc độ, phát, lặp (tài liệu 04 Bảng 25). */}

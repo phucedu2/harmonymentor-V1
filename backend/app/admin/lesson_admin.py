@@ -43,8 +43,8 @@ def _lesson(db: Session, lesson_id: str, *, alive: bool = True) -> Lesson:
 
 def _editable(lesson: Lesson) -> None:
     if not lesson.id.startswith(EDITABLE_PREFIXES):
-        raise AdminContentError("SEED_LESSON", "Bài gốc của hệ thống: câu hỏi đổi qua curriculum_specs (ADR-006), "
-                                "chữ khối lý thuyết sửa ở nút “Sửa nội dung”.", 409)
+        raise AdminContentError("SEED_LESSON", "Bài gốc của hệ thống: phần này chưa sửa được ở đây. "
+                                "Chữ khối lý thuyết sửa ở nút “Sửa nội dung”.", 409)
 
 
 def _clean_lines(raw: Any, limit: int, size: int) -> list[str]:

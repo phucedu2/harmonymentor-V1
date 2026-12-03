@@ -683,7 +683,7 @@ function ExerciseCard({
   </div>;
 }
 
-function Flashcard({ front, back, mode }: { front: string; back: string; mode: string }) {
+export function Flashcard({ front, back, mode }: { front: string; back: string; mode: string }) {
   const [revealed, setRevealed] = useState(false);
   return <button type="button" aria-expanded={revealed} className="grid w-full gap-1 rounded-xl border border-line bg-bg p-4 text-left text-ink hover:border-primary" onClick={() => setRevealed((value) => !value)}>
     <small className="text-xs font-semibold tracking-wide text-muted uppercase">{REVIEW_MODE_LABELS[mode] ?? mode}</small><b>{front}</b><span className={revealed ? "text-ink" : "text-muted"}>{revealed ? back : "Tự nhớ đáp án trước, rồi bấm để lật thẻ"}</span>

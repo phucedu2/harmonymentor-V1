@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type AdminTemplateCatalogue, type AdminTemplatePreview } from "../../api";
+import { useSkillName } from "./skillNames";
 import { Button } from "../ui/Button";
 
 // FR-ADM-30 (Phúc 7A): mẫu câu có tham số. Đề, đáp án, lời giải đều do Music Engine dựng; Quản trị viên xem trước rồi mới lưu.
@@ -7,6 +8,7 @@ const errMsg = (e: unknown) => (e as { message?: string }).message ?? "Có lỗi
 const input = "mt-1 min-h-10 w-full rounded-lg border border-line bg-surface px-3";
 
 export default function TemplatesPanel({ lessonId, onSaved }: { lessonId: string; onSaved: () => void }) {
+  const skillName = useSkillName();
   const [open, setOpen] = useState(false);
   const [cat, setCat] = useState<AdminTemplateCatalogue | null>(null);
   const [tid, setTid] = useState("chord_tones");
@@ -48,7 +50,7 @@ export default function TemplatesPanel({ lessonId, onSaved }: { lessonId: string
         <input className={input} placeholder={p.example} value={vals[p.key] ?? ""} onChange={(e) => { setVals({ ...vals, [p.key]: e.target.value }); setPreview(null); }} /></label>)}</div>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-sm font-semibold">Kỹ năng<select id="tpl-skill" className={input} value={skill} onChange={(e) => setSkill(e.target.value)}>
-          {cat.skills.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+          {cat.skills.map((s) => <option key={s} value={s}>{skillName(s)}</option>)}</select></label>
         <label className="text-sm font-semibold">Mức độ<select className={input} value={level} onChange={(e) => setLevel(e.target.value)}>
           {cat.levels.map((l) => <option key={l} value={l}>{l}</option>)}</select></label></div>
       <div className="flex gap-2">

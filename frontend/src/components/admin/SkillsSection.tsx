@@ -65,7 +65,7 @@ export default function SkillsSection() {
         <label className="text-sm font-semibold">Nhóm gợi ý<select id="new-skill-group" className={`${box} mt-1 w-full`} value={form.group_code} onChange={(e) => setForm({ ...form, group_code: e.target.value })}>
           <option value="">(chọn nhóm)</option>{GROUPS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       </div>
-      <p className="text-xs text-muted">Mã được thêm tiền tố “custom.”. Kỹ năng thuộc nhóm đã chọn nên được tính mastery và đưa vào vector hệ gợi ý như kỹ năng gốc.</p>
+      <p className="text-xs text-muted">Mã được thêm tiền tố “custom.”. Kỹ năng thuộc nhóm đã chọn nên được tính mức thành thạo và dùng cho hệ gợi ý như kỹ năng gốc.</p>
       <div><Button disabled={!form.slug.trim() || !form.name.trim() || !form.group_code}
         onClick={() => run(() => api.adminCreateSkill(form).then(() => setForm({ slug: "", name: "", domain: "theory", group_code: "" })), "Đã thêm kỹ năng.")}>Thêm kỹ năng</Button></div>
     </Card>

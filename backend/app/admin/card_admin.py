@@ -160,7 +160,7 @@ def _card(db: Session, card_id: str) -> ReviewItem:
     if card is None or card.deleted_at is not None:
         raise AdminContentError("CARD_NOT_FOUND", "Không có thẻ này.", 404)
     if not _is_admin_card(card):
-        raise AdminContentError("SEED_CARD", "Thẻ gốc của hệ thống: đổi trong curriculum_specs (seed ghi lại mỗi lần khởi động).", 409)
+        raise AdminContentError("SEED_CARD", "Thẻ gốc của hệ thống chỉ xem được; hãy thêm thẻ mới cho bài này.", 409)
     return card
 
 

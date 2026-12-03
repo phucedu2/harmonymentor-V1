@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type AdminCheck, type AdminExercise, type AdminExerciseList, type AdminQuestion } from "../../api";
+import { useSkillName } from "./skillNames";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Page";
 
@@ -38,6 +39,7 @@ function CheckFields({ kinds, check, onChange }: { kinds: string[]; check: Admin
 function ExerciseForm({ initial, meta, onSave, onCancel, busy }: {
   initial: AdminQuestion; meta: AdminExerciseList; onSave: (q: AdminQuestion) => void; onCancel: () => void; busy: boolean;
 }) {
+  const skillName = useSkillName();
   const [q, setQ] = useState<AdminQuestion>(initial);
   const [opts, setOpts] = useState((initial.options ?? []).join("\n"));
   const [rubric, setRubric] = useState((initial.rubric ?? []).join("\n"));
@@ -63,7 +65,7 @@ function ExerciseForm({ initial, meta, onSave, onCancel, busy }: {
       <label className="text-sm font-semibold">Độ khó<select className={input} value={q.level} onChange={(e) => set({ level: e.target.value })}>
         {meta.levels.map((k) => <option key={k} value={k}>{LEVEL_VI[k] ?? k}</option>)}</select></label>
       <label className="text-sm font-semibold">Kỹ năng<select className={input} value={q.skill_id} onChange={(e) => set({ skill_id: e.target.value })}>
-        {meta.skills.map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
+        {meta.skills.map((k) => <option key={k} value={k}>{skillName(k)}</option>)}</select></label>
     </div>
     <label className="text-sm font-semibold">Đề bài<textarea className={input} rows={2} value={q.prompt} onChange={(e) => set({ prompt: e.target.value })} /></label>
     {(q.kind === "mcq" || q.kind === "multi_select") && <label className="text-sm font-semibold">Phương án (mỗi dòng một phương án)
@@ -100,6 +102,7 @@ function answerText(ex: AdminExercise) {
 }
 
 export default function ExercisesPanel({ lessonId }: { lessonId: string }) {
+  const skillName = useSkillName();
   const [data, setData] = useState<AdminExerciseList | null>(null);
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -121,14 +124,14 @@ export default function ExercisesPanel({ lessonId }: { lessonId: string }) {
   if (!data) return <p role="status" className="text-sm text-muted">{msg ?? "Đang tải câu luyện tập…"}</p>;
   return <section className="grid gap-2" aria-label="Câu luyện tập">
     <h3 className="font-bold">Câu luyện tập ({data.exercises.length})</h3>
-    {!data.editable && <p className="text-sm text-muted">Bài gốc của hệ thống: câu hỏi chỉ xem ở đây; đổi câu qua curriculum_specs để giữ lịch sử chấm (ADR-006).</p>}
+    {!data.editable && <p className="text-sm text-muted">Bài gốc của hệ thống: câu hỏi chỉ xem ở đây.</p>}
     {msg && <p role="status" className="rounded-lg bg-primary-soft p-2 text-sm">{msg}</p>}
     <ul className="grid gap-2">{data.exercises.map((ex) => <li key={ex.id} className="rounded-lg border border-line p-2">
       {editing === ex.id && ex.question ? <ExerciseForm initial={ex.question} meta={data} busy={busy} onSave={save} onCancel={() => setEditing(null)} />
         : <div className="flex flex-wrap items-center justify-between gap-2">
           <div><p>{ex.question?.prompt ?? ex.prompt}</p>
             <p className="text-xs text-muted">{ex.question && <><Badge tone="muted">{KIND_VI[ex.question.kind] ?? ex.question.kind}</Badge>{" "}
-              {LEVEL_VI[ex.question.level] ?? ex.question.level} · </>}{ex.skill_id} · phiên bản {ex.version}
+              {LEVEL_VI[ex.question.level] ?? ex.question.level} · </>}{skillName(ex.skill_id)} · phiên bản {ex.version}
               {answerText(ex) && ` · đáp án: ${answerText(ex)}`}</p></div>
           {data.editable && ex.question && <div className="flex gap-1">
             <Button variant="ghost" onClick={() => setEditing(ex.id)}>Sửa</Button>
