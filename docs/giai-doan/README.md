@@ -83,3 +83,4 @@ Các giai đoạn 0.2 → 2.3 là lộ trình của bản code gốc (zip v0.1.0
 - 29/11/2026 — [ADR-043](../decisions/ADR-043-sua-loi-thu-nhieu-tai-lieu.md): ba sửa sau khi thử AI soạn bài với 5 tài liệu thật (sàn từ vựng cổng nhạc lý, trần token khi JSON bị cắt, bỏ phần kiểm quãng khỏi câu nhịp).
 - 02/12/2026 — [Góp ý thầy buổi xem demo](gop-y-thay-0212/PHAN_TICH_GOP_Y.md): bỏ nhãn nội bộ khỏi giao diện, thẻ ghi nhớ tổng hợp ở Luyện tập, câu khó hơn ở Bài 1, lời dẫn Sáng tác.
 - 02/12/2026 — [ADR-044](../decisions/ADR-044-admin-sua-cau-bai-goc.md): Quản trị viên thêm/sửa/ẩn câu của bài gốc L01–L12, seed không ghi đè.
+- 02/12/2026 — [Luồng tài liệu từ PDF tới Qdrant](gop-y-thay-0212/LUONG_TAI_LIEU_QDRANT.md): cắt phần/cắt đoạn, chồng lấn, nơi lưu, thêm/sửa tài liệu, cách kiểm Qdrant trên máy.
