@@ -1,3 +1,6 @@
+// [BV] File này: mục "Nâng cao" trong tab Bài học: danh sách kỹ năng, ngưỡng mastery, kỹ năng tiên quyết.
+// [BV] Ai gọi: LessonsTab.
+// [BV] Vào → ra: thêm kỹ năng / thêm-gỡ tiên quyết / đổi ngưỡng → API /admin/skills/*; thêm vòng lặp thì backend báo lỗi 409.
 import { useEffect, useState } from "react";
 import { api, type AdminSkill } from "../../api";
 import { Button } from "../ui/Button";
@@ -23,6 +26,7 @@ function Thresholds({ skill, onSaved }: { skill: AdminSkill; onSaved: (msg: stri
   const save = async () => {
     setErr(null);
     try {
+      // [BV] Ngưỡng nhập kiểu Việt Nam "0,6" được đổi dấu phẩy thành dấu chấm trước khi gửi.
       const r = await api.adminSetThresholds(skill.id, Number(ready.replace(",", ".")), Number(mastery.replace(",", ".")));
       onSaved(r.changed ? "Đã lưu ngưỡng." : "Ngưỡng không đổi.");
     } catch (e) { setErr(errMsg(e)); }

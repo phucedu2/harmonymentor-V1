@@ -1,3 +1,7 @@
+// [BV] File này: tab Người dùng: tìm theo email/tên, xem số lượt làm, khóa/mở khóa tài khoản.
+// [BV] Ai gọi: AdminHomePage (tab "Người dùng").
+// [BV] Vào → ra: từ khóa tìm → GET /admin/users; bấm Khóa → PATCH /admin/users/{id} {is_active}.
+// [BV] Thầy hỏi "sao không có nút nâng lên admin?" → nhóm gỡ đi cho an toàn; admin chỉ tạo bằng lệnh seed_admin.
 import { useEffect, useState } from "react";
 import { api, type AdminUser } from "../../api";
 import { useAuth } from "../../auth/AuthProvider";
@@ -12,6 +16,7 @@ export default function UsersTab() {
   const load = (query: string) => api.adminUsers(query).then((r) => { setRows(r.items); setError(null); }).catch(() => setError("Chưa tải được danh sách."));
   useEffect(() => { load(""); }, []);
   const toggle = async (u: AdminUser) => {
+    // [BV] Hỏi lại trước khi khóa; backend không cho admin tự khóa chính mình (409).
     if (u.is_active && !window.confirm(`Khóa tài khoản ${u.email}? Người này sẽ không đăng nhập được nữa.`)) return;
     try { await api.adminSetActive(u.id, !u.is_active); await load(q); }
     catch (e) { setError((e as { message?: string }).message ?? "Không đổi được trạng thái."); }

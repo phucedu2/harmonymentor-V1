@@ -1,3 +1,6 @@
+// [BV] File này: trang Quản trị /admin, gồm 4 tab: Thống kê, Bài học, AI soạn bài, Người dùng.
+// [BV] Ai gọi: App.tsx route /admin (đã bọc RequireAuth + RequireAdmin); mục "Quản trị" trên menu chỉ admin thấy.
+// [BV] Vào → ra: tab đang chọn (React state) → hiện component tab tương ứng.
 import { useState } from "react";
 import AiDraftTab from "../../components/admin/AiDraftTab";
 import LessonsTab from "../../components/admin/LessonsTab";
@@ -11,6 +14,7 @@ type Tab = "stats" | "lessons" | "ai" | "users";
 // Chỉ hiện được sau RequireAdmin (ADR-023). Quyền thật nằm ở backend: mọi /admin/* kiểm vai trò.
 export default function AdminHomePage() {
   const { user } = useAuth();
+  // [BV] useState: nhớ tab đang mở; đổi tab thì React vẽ lại phần dưới.
   const [tab, setTab] = useState<Tab>("stats");
   return (
     <section className="grid gap-4">

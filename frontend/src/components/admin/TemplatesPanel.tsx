@@ -1,3 +1,6 @@
+// [BV] File này: sinh nhiều câu từ một mẫu có tham số; xem trước rồi mới lưu.
+// [BV] Ai gọi: LessonsTab.
+// [BV] Vào → ra: mẫu + tham số → /exercise-templates/preview (xem trước) → /exercise-templates (lưu thật).
 import { useEffect, useState } from "react";
 import { api, type AdminTemplateCatalogue, type AdminTemplatePreview } from "../../api";
 import { useSkillName } from "./skillNames";
@@ -29,6 +32,7 @@ export default function TemplatesPanel({ lessonId, onSaved }: { lessonId: string
     const hint = cat?.templates.find((t) => t.id === id)?.skill_hint ?? "";
     setSkill(cat?.skills.find((s) => s.startsWith(hint)) ?? skill);
   };
+  // [BV] save=false: chỉ xem trước; save=true: lưu thành câu hỏi thật.
   const run = async (save: boolean) => {
     setBusy(true); setMsg(null);
     try {

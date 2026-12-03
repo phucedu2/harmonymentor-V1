@@ -1,3 +1,6 @@
+// [BV] File này: tab Thống kê: chọn 7/30/90 ngày, hiện biểu đồ lượt làm, tỉ lệ đúng, phân bố mastery.
+// [BV] Ai gọi: AdminHomePage (tab mặc định).
+// [BV] Vào → ra: số ngày → GET /admin/stats → vẽ bằng Charts.tsx. Số liệu không tính lượt thử của Admin.
 import { useEffect, useState } from "react";
 import { api, type AdminStats } from "../../api";
 import { Card, CardTitle, Metric, ToggleGroup } from "../ui/Page";
