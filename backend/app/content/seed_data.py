@@ -30,6 +30,7 @@ from .versioning import (
     snapshot_from_spec,
 )
 from ..db.models import (
+    AdminAuditLog,
     Attempt,
     Exercise,
     ExerciseVersion,
@@ -94,7 +95,19 @@ def _upsert_blocks(db: Session, spec: dict) -> None:
         ))
 
 
-def _upsert_exercises(db: Session, spec: dict, now: datetime, conflicts: list[SeedConflict]) -> None:
+# Góp ý thầy 02/12/2026 (Phúc chọn A, ADR-044): Quản trị viên được thêm/sửa/ẩn câu của bài gốc trên web.
+# Câu nào Quản trị viên đã đụng tới thì thuộc quyền Quản trị viên: seed không ghi đè đề, không bỏ ẩn, không coi là "mồ côi".
+ADMIN_EXERCISE_ACTIONS = ("exercise.create", "exercise.update", "exercise.retire")
+
+
+def admin_owned_exercises(db: Session) -> set[str]:
+    """Mã câu có trong nhật ký Quản trị viên. Đọc từ nhật ký nên không cần thêm cột hay migration."""
+    return set(db.scalars(select(AdminAuditLog.target_id).where(
+        AdminAuditLog.target_type == "exercise", AdminAuditLog.action.in_(ADMIN_EXERCISE_ACTIONS))).all())
+
+
+def _upsert_exercises(db: Session, spec: dict, now: datetime, conflicts: list[SeedConflict],
+                      admin_owned: set[str] | None = None) -> None:
     """Đồng bộ câu hỏi của một bài mà không bao giờ sửa phiên bản đã khóa (HM-003, ADR-006).
 
     Nội dung khác với phiên bản cùng id thì ghi xung đột; seed_initial_data rollback và báo lỗi.
@@ -105,6 +118,8 @@ def _upsert_exercises(db: Session, spec: dict, now: datetime, conflicts: list[Se
     # by publishing the revised multi-key lesson exercises as v4.
     lesson_version = 4 if spec["id"] == "L01" else 1
     for position, item in enumerate(spec["exercises"], start=1):
+        if admin_owned and item["id"] in admin_owned:
+            continue   # đã có bản sửa/ẩn của Quản trị viên: giữ nguyên, phiên bản seed cũ vẫn còn để chấm lượt cũ
         exercise = db.get(Exercise, item["id"])
         if item.get("retired"):
             # Câu bị bỏ: xóa mềm, giữ nguyên phiên bản và lượt làm.
@@ -185,14 +200,15 @@ def _upsert_exercises(db: Session, spec: dict, now: datetime, conflicts: list[Se
             version.published_at = now
 
 
-def _check_missing_exercises(db: Session, specs: list[dict], conflicts: list[SeedConflict]) -> None:
+def _check_missing_exercises(db: Session, specs: list[dict], conflicts: list[SeedConflict],
+                             admin_owned: set[str] | None = None) -> None:
     """Câu còn trong CSDL mà biến khỏi nguồn: phải khai báo retired=True, không tự xóa mềm (7A)."""
     in_spec = {item["id"] for spec in specs if spec["id"] in MIGRATED_LESSON_IDS for item in spec["exercises"]}
     lesson_ids = {spec["id"] for spec in specs if spec["id"] in MIGRATED_LESSON_IDS}
     orphans = db.scalars(select(Exercise.id).where(
         Exercise.lesson_id.in_(lesson_ids), Exercise.deleted_at.is_(None),
     )).all()
-    for exercise_id in sorted(set(orphans) - in_spec):
+    for exercise_id in sorted(set(orphans) - in_spec - (admin_owned or set())):
         conflicts.append(SeedConflict(
             "SEED_EXERCISE_MISSING", exercise_id,
             "có trong CSDL nhưng không còn trong curriculum_specs. Giữ mục đó và đặt retired=True để xóa mềm.",
@@ -290,6 +306,7 @@ def _seed(db: Session, lesson_specs: list[dict]) -> None:
     # Full runtime migration only for L1-L4 in Phase 0.4B.
     now = datetime.now(timezone.utc)
     conflicts: list[SeedConflict] = []
+    admin_owned = admin_owned_exercises(db)
     for spec in lesson_specs:
         if spec.get("status") == STATUS_DRAFT:
             _upsert_blocks(db, spec)  # bài nháp chỉ có dàn ý, chưa có câu hỏi/thẻ ôn
@@ -297,9 +314,9 @@ def _seed(db: Session, lesson_specs: list[dict]) -> None:
         if spec["id"] not in MIGRATED_LESSON_IDS:
             continue
         _upsert_blocks(db, spec)
-        _upsert_exercises(db, spec, now, conflicts)
+        _upsert_exercises(db, spec, now, conflicts, admin_owned)
         _upsert_reviews(db, spec)
-    _check_missing_exercises(db, lesson_specs, conflicts)
+    _check_missing_exercises(db, lesson_specs, conflicts, admin_owned)
     if conflicts:
         raise SeedConflictError(conflicts)
 

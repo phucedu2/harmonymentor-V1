@@ -168,11 +168,12 @@ def test_sua_cau_tang_phien_ban_luot_cu_giu_ban_cu_va_bo_cau(client, h):
         assert db.get(Exercise, ex["id"]).deleted_at is not None
 
 
-def test_bai_seed_khong_cho_sua_cau_bang_form(client, h):
-    r = client.post(f"{A}/lessons/L01/exercises", headers=h, json=MCQ)
-    assert r.status_code == 409 and r.json()["error"]["code"] == "SEED_LESSON"
+def test_bai_seed_mo_form_cau_nhung_khong_ghi_vao_csdl_chung(client, h):
+    # ADR-044 (02/12/2026): bài gốc đã cho thêm/sửa/ẩn câu; phần ghi được kiểm trong test_gop_y_0212_cau_bai_goc.py
+    # trên CSDL riêng, vì thêm câu vào L01 ở CSDL chung sẽ đổi điều kiện hoàn thành bài của các test khác.
     listing = client.get(f"{A}/lessons/L01/exercises", headers=h).json()
-    assert listing["editable"] is False and listing["exercises"] and listing["exercises"][0]["prompt"]
+    assert listing["editable"] is True and listing["exercises"] and listing["exercises"][0]["prompt"]
+    assert all(x.get("seed") for x in listing["exercises"])
 
 
 def test_nguoi_hoc_khong_goi_duoc_route_moi(client):

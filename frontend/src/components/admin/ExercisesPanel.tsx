@@ -124,7 +124,9 @@ export default function ExercisesPanel({ lessonId }: { lessonId: string }) {
   if (!data) return <p role="status" className="text-sm text-muted">{msg ?? "Đang tải câu luyện tập…"}</p>;
   return <section className="grid gap-2" aria-label="Câu luyện tập">
     <h3 className="font-bold">Câu luyện tập ({data.exercises.length})</h3>
-    {!data.editable && <p className="text-sm text-muted">Bài gốc của hệ thống: câu hỏi chỉ xem ở đây.</p>}
+    {data.exercises.some((ex) => ex.seed) && <p className="text-sm text-muted">Bài gốc của hệ thống: sửa câu sẽ tạo phiên bản mới,
+      lượt làm cũ vẫn chấm theo bản cũ. Câu không mở được form (chấm theo cách riêng) thì bỏ câu rồi thêm câu mới.
+      Bỏ câu đang dùng ở phần Kiểm tra nhanh thì ô kiểm tra đó cũng ẩn khỏi bài.</p>}
     {msg && <p role="status" className="rounded-lg bg-primary-soft p-2 text-sm">{msg}</p>}
     <ul className="grid gap-2">{data.exercises.map((ex) => <li key={ex.id} className="rounded-lg border border-line p-2">
       {editing === ex.id && ex.question ? <ExerciseForm initial={ex.question} meta={data} busy={busy} onSave={save} onCancel={() => setEditing(null)} />
@@ -132,9 +134,9 @@ export default function ExercisesPanel({ lessonId }: { lessonId: string }) {
           <div><p>{ex.question?.prompt ?? ex.prompt}</p>
             <p className="text-xs text-muted">{ex.question && <><Badge tone="muted">{KIND_VI[ex.question.kind] ?? ex.question.kind}</Badge>{" "}
               {LEVEL_VI[ex.question.level] ?? ex.question.level} · </>}{skillName(ex.skill_id)} · phiên bản {ex.version}
-              {answerText(ex) && ` · đáp án: ${answerText(ex)}`}</p></div>
-          {data.editable && ex.question && <div className="flex gap-1">
-            <Button variant="ghost" onClick={() => setEditing(ex.id)}>Sửa</Button>
+              {answerText(ex) && ` · đáp án: ${answerText(ex)}`}{ex.seed && " · bài gốc"}</p></div>
+          {data.editable && <div className="flex gap-1">
+            {ex.question && <Button variant="ghost" onClick={() => setEditing(ex.id)}>Sửa</Button>}
             <Button variant="ghost" onClick={() => retire(ex)}>Bỏ câu</Button></div>}
         </div>}
     </li>)}</ul>

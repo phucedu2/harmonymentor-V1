@@ -1,8 +1,8 @@
 """Lớp bản sửa nội dung bài học (ADR-023): đặt bản sửa đã xuất bản của Quản trị viên lên trên nội dung seed.
 
 Seed vẫn là nguồn gốc và chạy mỗi lần khởi động; bản sửa nằm ở bảng riêng nên không bị ghi đè. Học viên chỉ thấy bản
-`published`; bản `draft` chỉ Quản trị viên xem trước. Câu hỏi KHÔNG đi qua lớp này: câu đã phát hành bất biến và chỉ đổi
-bằng `version` trong curriculum_specs (ADR-006).
+`published`; bản `draft` chỉ Quản trị viên xem trước. Câu hỏi KHÔNG đi qua lớp này: câu đã phát hành bất biến, đổi bằng
+`version` trong curriculum_specs (ADR-006) hoặc bằng phiên bản mới Quản trị viên tạo trên web (ADR-044).
 """
 
 from __future__ import annotations
