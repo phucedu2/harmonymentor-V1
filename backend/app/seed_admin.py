@@ -1,3 +1,7 @@
+# [BV] File này: lệnh tạo tài khoản Quản trị viên: python -m app.seed_admin --email ...
+# [BV] Ai gọi: người cài đặt chạy tay (docker compose exec api ...), không có nút hay API nào.
+# [BV] Vào → ra: email + mật khẩu (biến ADMIN_PASSWORD hoặc gõ ẩn) → user role="admin", đã xác minh email.
+# [BV] Thầy hỏi "sao không cho nâng quyền trên web?" → bớt một chỗ bị tấn công; admin chỉ tạo được khi có quyền vào máy chủ.
 """Tạo hoặc nâng quyền tài khoản Quản trị viên.
 
     python -m app.seed_admin --email admin@example.com

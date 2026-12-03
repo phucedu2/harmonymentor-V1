@@ -1,3 +1,7 @@
+// [BV] File này: soạn câu luyện tập của một bài bằng form (trắc nghiệm, đúng/sai, chọn nhiều, tự luận ngắn...), sửa, bỏ câu.
+// [BV] Ai gọi: LessonsTab khi mở một bài.
+// [BV] Vào → ra: form câu hỏi → POST/PUT /admin/lessons/{id}/exercises → câu mới hoặc phiên bản mới; Engine tính khác thì hiện lỗi.
+// [BV] Thầy hỏi "đáp án do ai quyết?" → câu nhạc lý chọn "phần kiểm" (quãng, hợp âm...) thì Music Engine tính, người soạn không tự quyết.
 import { useEffect, useState } from "react";
 import { api, type AdminCheck, type AdminExercise, type AdminExerciseList, type AdminQuestion } from "../../api";
 import { useSkillName } from "./skillNames";
@@ -112,6 +116,7 @@ export default function ExercisesPanel({ lessonId }: { lessonId: string }) {
   const save = async (q: AdminQuestion) => {
     setBusy(true); setMsg(null);
     try {
+      // [BV] Câu mới → thêm; câu cũ → sửa (backend tạo phiên bản mới).
       const r = editing === "new" ? await api.adminAddExercise(lessonId, q) : await api.adminUpdateExercise(editing!, q);
       setMsg(`Đã lưu câu (phiên bản ${r.version}). Đáp án theo Music Engine: ${answerText(r) || "(câu tự luận mở, chấm theo ý)"}.`);
       setEditing(null); await load();

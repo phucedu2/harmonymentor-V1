@@ -1,3 +1,5 @@
+// [BV] File này: lưới ô "Tính năng" (bento) với ảnh chụp app thật (ảnh sinh bằng scripts/chup-anh-trang-chu.cjs).
+// [BV] Ai gọi: HomePage.
 import { useEffect, useState } from "react";
 import { readTheme, type Theme } from "../../../theme/theme";
 import { features } from "./copy";

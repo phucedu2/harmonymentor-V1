@@ -1,3 +1,7 @@
+# [BV] File này: mẫu câu hỏi có tham số, vd "Hợp âm {gốc}{loại} gồm những nốt nào?" → sinh nhiều câu một lúc.
+# [BV] Ai gọi: admin/router.py ← TemplatesPanel.tsx (xem trước rồi lưu).
+# [BV] Vào → ra: mẫu + danh sách tham số (tối đa 30 tổ hợp) → câu hỏi có đề, đáp án, lời giải do Engine dựng.
+# [BV] Thầy hỏi "có dùng AI không?" → không: toàn bộ do Music Engine tính, nên không thể sai đáp án.
 """Mẫu câu hỏi có tham số (FR-ADM-30, Phúc 6A, 25/11/2026).
 
 Quản trị viên chọn mẫu ("Hợp âm {gốc}{loại} gồm những nốt nào?"), điền danh sách tham số, xem trước rồi lưu thành câu thật.
@@ -18,6 +22,7 @@ from ..music_engine.scale import SCALE_TYPES
 from . import lesson_admin as la
 from .content_service import AdminContentError, audit
 
+# [BV] Giới hạn 30 câu mỗi lần sinh để Admin còn xem trước được.
 MAX_COMBOS = 30
 MAX_VALUES = 12
 SCALE_VI = {"major": "trưởng", "natural_minor": "thứ tự nhiên", "harmonic_minor": "thứ hòa thanh",

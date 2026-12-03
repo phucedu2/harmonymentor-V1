@@ -1,3 +1,7 @@
+// [BV] File này: trang Sáng tác / Harmony Lab (/app/composition): chọn giọng, hợp âm, phong cách, nghe backing track, gợi ý "lạ tai", lưu dự án.
+// [BV] Ai gọi: menu "Sáng tác" trong khu học. Phần chung với Thắng: backend phối khí Thắng làm chính, trang + âm thanh em làm.
+// [BV] Vào → ra: giọng + hợp âm + phong cách + seed → POST /composition/arrangement (Vòng lặp) hoặc /composition/song (Bài hát) → bandPlayer phát.
+// [BV] Thầy hỏi "frontend có tự tính nốt không?" → không: nốt do backend + Music Engine dựng; trang chỉ humanize, phát và trộn.
 // Harmony Lab tối thiểu (phuc-music Bước 4, FR-17/18): ghép vòng hợp âm 4–8 ô, chọn nhạc nền, nghe lặp,
 // xin gợi ý "lạ tai" theo luật (độ lạ 0–3) và đọc phân tích vì sao vòng nghe lạ.
 // Nốt, tên hợp âm, gợi ý và phân tích đều do backend + Music Engine trả về; trang chỉ hiển thị và phát.
@@ -91,6 +95,7 @@ export default function CompositionLabPage() {
           chords: fromLesson ? presetChords : starterProgression(opts, "C", 4), seed: 1, energy: 2, mix: DEFAULT_MIX, mode: "loop", form: null });
       })
       .catch((e) => setLoadError(errorText(e)));
+    // [BV] Rời trang thì dừng nhạc (hàm dọn dẹp của useEffect).
     return () => bandPlayer.stop();
   }, []);
 
@@ -160,6 +165,7 @@ export default function CompositionLabPage() {
   const songKey = songBody ? JSON.stringify({ ...songBody, bpm: 0 }) : "";
   useEffect(() => {
     if (!songBody) { setSong(null); return; }
+    // [BV] Debounce 200 ms: người dùng sửa form liên tục thì chỉ gọi /composition/song sau khi ngừng tay.
     const timer = window.setTimeout(() => {
       api.composeSong(songBody).then((s) => { setSong(s); setSongError(null); })
         .catch((e) => setSongError(errorText(e)));
@@ -199,6 +205,7 @@ export default function CompositionLabPage() {
         const idx = fromSection ?? (loopSection ? section : 0);
         const sec = arrangement.sections?.[idx];
         setLoading(0);
+        // [BV] Phát: bandPlayer (audio/band/player.ts) tải mẫu, humanize, xếp lịch lên Transport của Tone.js.
         await bandPlayer.play({
           arrangement, bpm: draft.tempo, seed: draft.seed, loop: false, mix: draft.mix, guitarTone, vinyl,
           startBeat: sec?.start_beat ?? 0, loopRange: loopSection && sec ? { start: sec.start_beat, end: sec.end_beat } : null,
@@ -249,6 +256,7 @@ export default function CompositionLabPage() {
       style: draft.style, chords: draft.chords, seed: draft.seed, energy: draft.energy, mix: draft.mix,
       form: draft.mode === "song" && draft.form ? formForSave(draft.form, draft.chords) : null };
     try {
+      // [BV] Lưu dự án dạng ký hiệu (tên hợp âm, tempo, seed, form), không lưu file âm thanh; chưa có id thì tạo mới.
       const saved = draft.id ? await api.updateProject(draft.id, body) : await api.createProject(body);
       setDraft((d) => (d ? { ...d, id: saved.id, name: saved.name } : d));
       setDirty(false);
@@ -593,6 +601,7 @@ function BarEditor({ index, chord, voicing, keyName, keyChords, chords, levels, 
     setLoading(true);
     setError(null);
     try {
+      // [BV] Gợi ý hợp âm theo luật (độ lạ 0–3); chỉ hiện ứng viên, người học bấm "Dùng" mới đổi.
       const res = await api.composeSuggest(keyName, chords, index, Number(maxLevel));
       setCandidates(res.candidates);
     } catch (e) { setError(errorText(e)); } finally { setLoading(false); }

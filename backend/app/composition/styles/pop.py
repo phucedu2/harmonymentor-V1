@@ -1,3 +1,4 @@
+# [BV] File này: dữ liệu phong cách pop (bpm, mẫu trống/phím/bass/guitar viết bằng chuỗi; X mạnh, x thường, . nghỉ). Thắng làm chính.
 """Pop (id cũ "pop"): trống chắc, hợp âm 3 nốt dẫn giọng, bass móc đơn đi vào gốc ô sau."""
 PACK = {
     "label": "Pop", "description": "Trống chắc, kick 1 và 'và-của-3', hợp âm có dẫn giọng, guitar quạt ở cao trào.",

@@ -1,3 +1,7 @@
+// [BV] File này: humanize (làm như người chơi): lệch thời gian theo phân phối chuẩn, lực mạnh/nhẹ theo phách, rải hợp âm, swing.
+// [BV] Ai gọi: player.ts trước khi xếp lịch phát.
+// [BV] Vào → ra: bản phối + seed + bpm → danh sách nhát (PlayHit) có thời điểm và lực đã chỉnh; cùng seed → nghe y hệt.
+// [BV] Thầy hỏi "random thì sao test được?" → dùng bộ sinh số giả ngẫu nhiên có seed (rng), cùng seed ra cùng kết quả.
 // Lệch phách người (humanize) cho bản phối: thuần (không Tone.js) để test bằng Vitest, có seed để nghe lại y hệt.
 //
 // Vì sao cần: máy đánh đúng tuyệt đối từng mili-giây và cùng một lực nên nghe "như máy". Người chơi thật:
@@ -8,6 +12,7 @@
 //   quạt lên thì dây cao trước và nhẹ hơn.
 import type { Arrangement, BandChannel, NoteEvent, PlayHit } from "./types";
 
+// [BV] Không lệch quá ±30 ms để không thành đánh sai nhịp.
 export const MAX_OFFSET_SEC = 0.03; // không lệch quá ±30 ms (pocket + nhiễu), để không thành "đánh sai nhịp"
 
 /** PRNG mulberry32: nhanh, có seed, cùng seed → cùng dãy số trên mọi trình duyệt. */

@@ -1,3 +1,7 @@
+// [BV] File này: danh sách hàm gọi API tài khoản + luật mật khẩu và thước đo độ mạnh ở phía trình duyệt.
+// [BV] Ai gọi: AuthProvider, LoginPage, RegisterPage, ForgotPassword/ResetPassword/VerifyEmail, SecurityCard.
+// [BV] Vào → ra: dữ liệu form → request tới /api/v1/auth/*; mật khẩu → danh sách điều kiện đạt/chưa đạt.
+// [BV] Thầy hỏi "kiểm mật khẩu ở frontend có đủ không?" → không; frontend chỉ báo sớm, backend security.py kiểm lại.
 import { http, httpPost, type AuthResponse, type User } from "../lib/http";
 import commonPasswordsRaw from "./common-passwords.txt?raw";
 
@@ -40,6 +44,7 @@ export function isCommonPassword(password: string) {
 }
 
 /** Mật khẩu theo NFR-19 + ADR-040; backend vẫn kiểm tra lại, đây chỉ để báo sớm cho người dùng. */
+// [BV] 4 điều kiện hiện dưới ô mật khẩu, giống luật backend (8 ký tự, chữ, số, không phổ biến).
 export function passwordRules(password: string, email = "") {
   const local = email.split("@")[0].trim().toLowerCase();
   const lowered = password.toLowerCase();
@@ -73,12 +78,14 @@ export function passwordStrength(password: string, email = ""): Strength {
 }
 
 /** Chỉ cho quay lại đường dẫn nội bộ, tránh ?next=https://trang-la.com (open redirect). */
+// [BV] Chống open redirect: ?next= chỉ được là đường dẫn trong trang mình, không cho nhảy sang web lạ.
 export function safeNext(next: string | null): string {
   if (next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")) return next;
   return "/app";
 }
 
 /** Lấy token sau dấu # (2A) rồi xóa khỏi thanh địa chỉ để không lọt vào lịch sử trình duyệt hay ảnh chụp màn hình. */
+// [BV] Đọc token sau dấu # rồi xóa khỏi thanh địa chỉ, để token không nằm trong lịch sử trình duyệt.
 export function takeTokenFromHash(): string {
   const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
   const token = params.get("token") ?? "";

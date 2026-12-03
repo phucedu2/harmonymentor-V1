@@ -1,3 +1,4 @@
+# [BV] File này: dữ liệu phong cách ballad (bpm, mẫu trống/phím/bass/guitar viết bằng chuỗi; X mạnh, x thường, . nghỉ). Thắng làm chính.
 """Ballad (id cũ "ballad"): cảm giác 12/8 trong 4/4 (QĐ 11A, lưới 12 = chia ba mỗi phách), piano tay trái rải 1-5-8-10."""
 PACK = {
     "label": "Ballad", "description": "Chậm, cảm giác 12/8: piano rải tay trái 1-5-8-10, trống side-stick nhẹ.",

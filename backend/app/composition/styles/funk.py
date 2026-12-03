@@ -1,3 +1,4 @@
+# [BV] File này: dữ liệu phong cách funk (bpm, mẫu trống/phím/bass/guitar viết bằng chuỗi; X mạnh, x thường, . nghỉ). Thắng làm chính.
 """Funk (mới): hat 16 có nhấn, snare ghost, kick lệch phách, bass nốt chết + quãng tám, guitar chicken scratch."""
 PACK = {
     "label": "Funk", "description": "Hat móc kép có nhấn, snare ghost, bass nốt chết, guitar chicken scratch, clavi.",

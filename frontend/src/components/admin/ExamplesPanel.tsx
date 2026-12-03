@@ -1,3 +1,6 @@
+// [BV] File này: thêm khối ví dụ vào bài: hợp âm, âm giai (Engine tính nốt) hoặc tải file âm thanh.
+// [BV] Ai gọi: LessonsTab (bài Admin tạo M-... và bài AI).
+// [BV] Vào → ra: ký hiệu / file → /admin/lessons/{id}/examples/* → khối mới có nút nghe.
 import { useState } from "react";
 import { api } from "../../api";
 import { Button } from "../ui/Button";

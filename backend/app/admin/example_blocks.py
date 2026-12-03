@@ -1,3 +1,7 @@
+# [BV] File này: Admin thêm khối ví dụ vào bài: hợp âm, âm giai (Engine tính nốt) hoặc file âm thanh mp3/wav.
+# [BV] Ai gọi: admin/router.py ← ExamplesPanel.tsx.
+# [BV] Vào → ra: ký hiệu hợp âm/chủ âm hoặc file âm thanh → khối bài học có sẵn các nốt để người học bấm nghe.
+# [BV] Thầy hỏi "tải file lên có an toàn không?" → chỉ .mp3/.wav ≤ 5 MB, kiểm byte đầu file (_sniff) chứ không tin đuôi, bắt buộc ghi nguồn + giấy phép.
 """Khối ví dụ do Quản trị viên thêm vào bài tự tạo (FR-ADM-35..37, Phúc 8A, 25/11/2026).
 
 - example_chord: gõ ký hiệu hợp âm, Music Engine tính các nốt; người học bấm nút nghe (Web Audio).
@@ -45,6 +49,7 @@ def _append(db: Session, admin: User, lesson_id: str, block_type: str, payload: 
 def add_chord(db: Session, admin: User, lesson_id: str, item: Any) -> dict[str, Any]:
     item = item if isinstance(item, dict) else {}
     symbol, title = _s(item.get("symbol"), 40), _s(item.get("title"), 200)
+    # [BV] Ví dụ Ebm7b5 → Engine trả Eb Gb Bbb Db; frontend không tự tính nhạc lý.
     out = engine.get_chord_tones(symbol=symbol) if symbol else {"ok": False}
     if not out.get("ok"):
         raise AdminContentError("EXAMPLE_CHORD", f"Music Engine không hiểu hợp âm “{symbol}”. Kiểm lại ký hiệu (ví dụ Cmaj7, Ebm7b5).")
@@ -73,6 +78,7 @@ def add_scale(db: Session, admin: User, lesson_id: str, item: Any) -> dict[str, 
     return _append(db, admin, lesson_id, "example_scale", payload)
 
 
+# [BV] Kiểm "chữ ký" đầu file (ID3/RIFF...) để file đổi đuôi giả không lọt vào.
 def _sniff(ext: str, data: bytes) -> bool:
     """Đuôi file có thể bị đổi tên: kiểm byte đầu để không nhận file lạ làm âm thanh."""
     if ext == ".wav":

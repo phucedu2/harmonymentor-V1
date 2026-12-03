@@ -1,3 +1,6 @@
+// [BV] File này: soạn thẻ ôn (flashcard) cho một bài; thẻ đi vào lịch ôn Leitner của người học.
+// [BV] Ai gọi: LessonsTab.
+// [BV] Vào → ra: mặt trước + loại thẻ → /admin/lessons/{id}/cards; thẻ gốc của hệ thống chỉ xem, thẻ Admin soạn sửa/xóa được.
 import { useEffect, useState } from "react";
 import { api, type AdminCard, type AdminCardForm, type AdminCardList } from "../../api";
 import { useSkillName } from "./skillNames";

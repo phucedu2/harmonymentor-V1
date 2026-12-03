@@ -1,3 +1,7 @@
+# [BV] File này: mọi API của trang Quản trị /api/v1/admin/*: bài, khối, câu hỏi, thẻ ôn, kỹ năng, người dùng, thống kê, AI soạn bài.
+# [BV] Ai gọi: trang /admin (AdminHomePage và các tab trong components/admin/*), chỉ tài khoản admin.
+# [BV] Vào → ra: JSON từ form Admin → gọi service tương ứng (lesson_admin, content_service, ai_service...) → JSON kết quả.
+# [BV] Thầy hỏi "chặn học viên ở đâu?" → dòng router = APIRouter(..., dependencies=[Depends(require_admin)]): mọi route đều qua, học viên nhận 403.
 from __future__ import annotations
 
 from typing import Any
@@ -23,6 +27,7 @@ from . import ai_questions as aq
 from .content_service import AdminContentError
 
 # Mọi route /api/v1/admin/* gắn require_admin ở cấp router để không route nào quên kiểm tra quyền.
+# [BV] Kiểm quyền 1 lần cho cả nhóm route, không route nào bị quên.
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 
 
@@ -100,6 +105,7 @@ def publish_revision(revision_id: str, body: PublishIn, admin: User = Depends(re
 
 
 @router.post("/lessons/{lesson_id}/visibility")
+# [BV] Ẩn/hiện bài: không xóa gì, chỉ ghi một bản sửa {"hidden": true/false}; học viên không thấy bài ẩn.
 def lesson_visibility(lesson_id: str, body: VisibilityIn, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     try:
         return content_service.set_hidden(db, admin, lesson_id, body.hidden)
@@ -302,6 +308,7 @@ def import_template():
 
 
 @router.post("/import")
+# [BV] Nhập bài từ file YAML/JSON: chỉ nhận đuôi .json/.yaml/.yml, tối đa 1 MB; dry_run = chỉ kiểm, chưa ghi.
 async def import_content(file: UploadFile = File(...), dry_run: bool = Form(default=False),
                          admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     """FR-ADM-39: nhập bài/khối/câu/nguồn từ JSON hoặc YAML. dry_run=true chỉ kiểm và báo sẽ đổi gì."""
@@ -365,11 +372,13 @@ def add_exercise(lesson_id: str, body: dict[str, Any], admin: User = Depends(req
 
 
 @router.put("/exercises/{exercise_id}")
+# [BV] Sửa câu hỏi = thêm phiên bản mới (version + 1), lượt làm cũ vẫn chấm theo bản cũ (lesson_admin._revise_exercise).
 def update_exercise(exercise_id: str, body: dict[str, Any], admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     return _do(lesson_admin.update_exercise, db, admin, exercise_id, body)
 
 
 @router.delete("/exercises/{exercise_id}")
+# [BV] "Xóa" câu = xóa mềm (deleted_at), không mất lịch sử làm bài.
 def retire_exercise(exercise_id: str, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     return _do(lesson_admin.retire_exercise, db, admin, exercise_id)
 
@@ -379,6 +388,7 @@ def retire_exercise(exercise_id: str, admin: User = Depends(require_admin), db: 
 class UserPatchIn(BaseModel):
     # ADR-036 bổ sung (27/11/2026, Phúc 1A): bỏ đổi vai trò qua web. Gửi "role" bị từ chối (400) thay vì lặng lẽ bỏ qua,
     # để client cũ biết tính năng đã gỡ. Quản trị viên chỉ tạo bằng `python -m app.seed_admin`.
+    # [BV] Admin chỉ khóa/mở khóa tài khoản; gửi thêm "role" bị 400 → không có đường nâng quyền qua web.
     model_config = ConfigDict(extra="forbid")
     is_active: bool
 
@@ -442,6 +452,7 @@ def audit_log(limit: int = Query(50, ge=1, le=200), db: Session = Depends(get_db
 _draft_provider_cache: dict[tuple, LLMProvider | None] = {}
 
 
+# [BV] Công tắc AI: tắt (ở web hoặc .env AI_ENABLED=false) → provider = None → các nút AI báo "AI đang tắt", phần còn lại vẫn chạy.
 def draft_provider_dep() -> LLMProvider | None:
     """Tách thành dependency để test thay bằng FakeProvider, không gọi mạng. Công tắc AI tắt (ADR-036) → None."""
     if not ai_switch.switch_on():
@@ -569,6 +580,7 @@ def job_starter_dep():
 
 
 @router.post("/ai/documents/{doc_id}/summarize")
+# [BV] AI soạn cả tài liệu chạy NỀN (ai_job): API trả ngay trạng thái job, trang Admin hỏi lại tiến độ qua /ai/jobs/{id}.
 def summarize_document(doc_id: str, admin: User = Depends(require_admin), db: Session = Depends(get_db),
                        provider: LLMProvider | None = Depends(draft_provider_dep), start=Depends(job_starter_dep)):
     """Bỏ chọn trang (Phúc 18/11/2026): AI tóm tắt toàn bộ tài liệu, chia theo chương, mỗi phần một bản nháp."""
@@ -661,6 +673,7 @@ def fill_draft_explanations(draft_id: str, admin: User = Depends(require_admin),
 
 
 @router.post("/ai/drafts/{draft_id}/publish")
+# [BV] Xuất bản bản nháp AI: chỉ khi Admin bấm; publish_draft kiểm câu đã duyệt hết và cờ Engine đã xác nhận.
 def publish_ai_draft(draft_id: str, body: PublishIn, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     try:
         lesson = ai_service.publish_draft(db, admin, draft_id, body.acknowledge_engine_flags)

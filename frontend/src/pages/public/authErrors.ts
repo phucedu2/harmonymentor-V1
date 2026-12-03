@@ -1,3 +1,6 @@
+// [BV] File này: đổi mã lỗi máy chủ (INVALID_CREDENTIALS, LOGIN_LOCKED, RATE_LIMITED...) thành câu tiếng Việt dễ hiểu.
+// [BV] Ai gọi: LoginPage, RegisterPage, SecurityCard.
+// [BV] Vào → ra: ApiRequestError → câu thông báo (kèm số phút phải chờ nếu bị khóa).
 import { ApiRequestError } from "../../lib/http";
 
 /** Đổi mã lỗi của ADR-004 thành câu tiếng Việt cho người học. */

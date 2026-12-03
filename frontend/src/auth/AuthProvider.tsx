@@ -1,3 +1,7 @@
+// [BV] File này: "kho trạng thái đăng nhập" (React Context) cho cả app: user hiện tại, login, register, logout.
+// [BV] Ai gọi: main.tsx bọc toàn app; các trang dùng hook useAuth() (LoginPage, AppLayout, guards...).
+// [BV] Vào → ra: email/mật khẩu → gọi authApi → lưu phiên; trả status loading/authenticated/anonymous và user.
+// [BV] Thầy hỏi "tải lại trang sao không bị đăng xuất?" → lúc mở app gọi /auth/refresh bằng cookie để lấy lại phiên.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { hasSessionHint, onSessionChange, refreshSession, setSession, type AuthResponse, type User } from "../lib/http";
@@ -20,6 +24,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  // [BV] React state (dữ liệu của component, đổi là giao diện vẽ lại): status + user.
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUserState] = useState<User | null>(null);
 
@@ -31,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!session) queryClient.clear();
     });
     // Tải lại trang: thử lấy phiên từ cookie refresh; backend chưa có /auth/refresh thì coi như chưa đăng nhập.
+    // [BV] Mở trang: nếu trước đó từng đăng nhập thì thử refresh bằng cookie; không thì là khách.
     if (hasSessionHint()) void refreshSession().catch(() => setSession(null));
     else setSession(null);
     return unsubscribe;
@@ -51,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const adoptSession = useCallback((session: AuthResponse) => setSession(session), []);
 
+  // [BV] Đăng xuất: báo server thu hồi refresh token, rồi xóa phiên ở trình duyệt (kể cả khi server lỗi).
   const logout = useCallback(async () => {
     // Dù gọi server lỗi vẫn xóa phiên phía trình duyệt để người dùng thoát được.
     try { await authApi.logout(); } finally { setSession(null); }

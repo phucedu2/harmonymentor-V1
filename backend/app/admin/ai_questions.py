@@ -1,3 +1,7 @@
+# [BV] File này: quyết định câu hỏi AI soạn nào được tin: chuẩn hóa, Music Engine tính đáp án, loại câu sai, gắn cờ cần duyệt.
+# [BV] Ai gọi: ai_service.normalize_content, lesson_admin (form Admin dùng chung bộ kiểm này), card_admin.
+# [BV] Vào → ra: 1 câu thô từ Gemini → câu đã chuẩn hóa (engine_verified / needs_review) hoặc (None, lý do loại).
+# [BV] Thầy hỏi "AI chọn sai đáp án thì sao?" → câu quãng/hợp âm/âm giai/bậc: Engine tính lại; AI sai thì Engine sửa và câu bắt người duyệt.
 """Câu luyện tập do AI soạn từ tài liệu (ADR-028): chuẩn hóa, Music Engine kiểm đáp án, đổi thành đặc tả câu hỏi.
 
 Vì sao tách khỏi ai_service: phần này quyết định câu nào được tin. Luật (Phúc chốt 18/11/2026, câu 4A):
@@ -265,6 +269,7 @@ EXPLANATION_NOTE = "Câu chưa có lời giải: viết lời giải (vì sao đ
 _COMPOUND = re.compile(r"quãng\s+kép|compound|quãng\s+(?:9|1[0-5])(?!\d)|quãng\s+(?:chín|mười)", re.IGNORECASE)
 
 
+# [BV] Bắt câu "quãng kép": đề nói C lên E quãng kép thì Engine đối chiếu C4–E5, không phải C4–E4.
 def compound_check(check: dict[str, str], prompt: str) -> dict[str, str] | None:
     """Đề hỏi quãng kép mà phần kiểm là hai tên nốt không có quãng tám → phần kiểm mới có quãng tám, quãng = quãng đơn + 7.
 
@@ -290,6 +295,7 @@ def compound_check(check: dict[str, str], prompt: str) -> dict[str, str] | None:
 
 # --- chuẩn hóa từng câu ----------------------------------------------------------------------------
 
+# [BV] AI không được tự đánh dấu "đã duyệt": chỉ khi Admin sửa (trust_review=True) mới tin cờ reviewed.
 def normalize_question(item: Any, skills: set[str], clamp: Callable[[Any], int], *,
                        trust_review: bool = False, blocks: int | None = None) -> tuple[dict[str, Any] | None, str]:
     """Trả (câu đã chuẩn hóa, "") hoặc (None, lý do loại). `trust_review` chỉ bật khi Quản trị viên sửa bản nháp:
@@ -400,11 +406,13 @@ def _mcq(item, base, check, short):
     answer = _s(item.get("answer"), 200)
     q = {**base, "options": options, "option_feedback": _option_feedback(item, options)}
     if check is not None:
+        # [BV] Engine thử từng phương án: phải có ĐÚNG 1 phương án đúng, không thì loại câu.
         accepted = [o for o in options if engine_accepts(check, o)]
         if len(accepted) != 1:
             return None, f"“{short}”: Engine thấy {len(accepted)} phương án đúng (cần đúng 1)"
         q.update(answer=accepted[0], check=check, engine_verified=True)
         if answer != accepted[0]:
+            # [BV] Ghi lại "AI chọn X, Engine sửa thành Y" để người duyệt thấy.
             q["engine_note"] = f"AI chọn “{answer or '(trống)'}”, Engine sửa thành “{accepted[0]}”."
         return q, ""
     if answer not in options:

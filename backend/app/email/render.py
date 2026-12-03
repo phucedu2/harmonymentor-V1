@@ -1,3 +1,7 @@
+# [BV] File này: dựng nội dung thư từ mẫu Jinja2 trong email/templates (bản HTML + bản chữ thuần).
+# [BV] Ai gọi: account.py (thư đặt lại mật khẩu, xác minh, báo đổi mật khẩu, báo email đã có tài khoản).
+# [BV] Vào → ra: tên, liên kết, thời hạn → OutgoingEmail có logo nhúng (CID) để Gmail hiện được.
+# [BV] Thầy hỏi "sao thư bằng tiếng Anh?" → nhóm chọn vậy; giao diện web vẫn tiếng Việt.
 """Dựng thư từ mẫu Jinja2 (A10): HTML dạng bảng + CSS inline cho Gmail/Outlook, kèm bản chữ thuần.
 
 Thư viết bằng tiếng Anh (yêu cầu của nhóm); giao diện web vẫn tiếng Việt.

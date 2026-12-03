@@ -1,3 +1,6 @@
+// [BV] File này: hộp hướng dẫn 3 bước ở đầu trang Sáng tác + ví dụ Vòng lặp/Bài hát (thêm theo góp ý thầy 02/12).
+// [BV] Ai gọi: CompositionLabPage.
+// [BV] Vào → ra: không nhận gì → khối chữ hướng dẫn.
 import { useState } from "react";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Page";

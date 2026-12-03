@@ -1,3 +1,6 @@
+// [BV] File này: gom danh sách bài từ GET /lessons thành các chặng + ước lượng thời lượng (1,5 phút/phần lý thuyết, 1 phút/câu).
+// [BV] Ai gọi: RoadmapSection, CurriculumDetail.
+// [BV] Vào → ra: danh sách bài → module có số bài, số câu, số phút (làm tròn 5 phút).
 // Gom dữ liệu bài học từ API thành các con số dùng cho trang chủ.
 // FR-VIS-02: không viết cứng danh sách bài; mọi số liệu ở đây đều suy ra từ GET /lessons.
 import type { LessonSummary } from "../../../api";

@@ -1,3 +1,7 @@
+// [BV] File này: bàn trộn (mixer) kiểu phòng thu: mỗi kênh có EQ, compressor, pan, fader; reverb/delay dùng chung; limiter tổng.
+// [BV] Ai gọi: player.ts; nút fader/tắt kênh trên trang Sáng tác gọi setMix.
+// [BV] Vào → ra: âm lượng/tắt tiếng từng kênh (hợp âm, bass, guitar, trống, hook, dây) → chuỗi node Web Audio.
+// [BV] Thầy hỏi "chống vỡ tiếng thế nào?" → limiter -2 dB + bộ cắt mềm (softClip) ở bus tổng.
 // Bàn trộn kiểu phòng thu: mỗi kênh = Gain vào → (hiệu ứng riêng) → EQ3 → Compressor → Panner → Fader;
 // hai bus "send" dùng chung (reverb phòng + delay); bus chính có compressor nhẹ + limiter -2 dB + bộ cắt mềm để không vỡ tiếng.
 //
@@ -53,6 +57,7 @@ const ROOM: Record<StyleFx["room"], { decay: number; preDelay: number }> = {
 };
 
 /** Đường cong cắt mềm: |x| ≤ 0,7 giữ nguyên; trên đó nén kiểu tanh về trần 0,97. */
+// [BV] Cắt mềm: tín hiệu vượt ngưỡng bị "uốn" tròn thay vì cắt phẳng → không rè.
 export function softClip(x: number): number {
   const a = Math.abs(x);
   if (a <= 0.7) return x;

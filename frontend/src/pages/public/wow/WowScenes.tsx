@@ -1,3 +1,6 @@
+// [BV] File này: các cảnh hoạt ảnh trang chủ: Hero, khuông nhạc dựng hợp âm C theo cuộn, cảnh vòng hợp âm; hook giảm chuyển động.
+// [BV] Ai gọi: HomePage.
+// [BV] Vào → ra: vị trí cuộn (ScrollTrigger) → hoạt ảnh; nốt lấy từ Music Engine (api.inspectChord).
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type Lenis from "lenis";
@@ -15,6 +18,7 @@ import { useMotion, useMotionEffect } from "./motion";
 
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 /** true khi người dùng bật "giảm chuyển động" trong hệ điều hành: khi đó trang dùng bản tĩnh, không pin, không cuộn mượt. */
+// [BV] Tôn trọng cài đặt "giảm chuyển động" (prefers-reduced-motion) cho người dễ chóng mặt.
 export function useReducedMotion() {
   return useSyncExternalStore(
     (cb) => {
@@ -184,6 +188,7 @@ function Staff({ notes }: { notes: string[] }) {
   );
 }
 
+// [BV] Cảnh khuông nhạc: cuộn tới đâu nốt của hợp âm C hiện tới đó; scroll "pin" giữ cảnh đứng yên khi cuộn.
 export function StaffScene() {
   const root = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();

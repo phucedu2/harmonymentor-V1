@@ -1,3 +1,4 @@
+# [BV] File này: dữ liệu phong cách rock (bpm, mẫu trống/phím/bass/guitar viết bằng chuỗi; X mạnh, x thường, . nghỉ). Thắng làm chính.
 """Rock (mới): kick 1 & 3, snare 2–4 mạnh, bass móc đơn đều, guitar power chord chặn tiếng/mở tiếng."""
 PACK = {
     "label": "Rock", "description": "Trống mạnh, bass móc đơn đều, guitar power chord chặn tiếng, mở tiếng ở cao trào.",

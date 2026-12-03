@@ -1,3 +1,7 @@
+# [BV] File này: nghiệp vụ tài khoản: tạo user, kiểm đăng nhập, cấp/xoay vòng/thu hồi refresh token.
+# [BV] Ai gọi: router.py (/auth/register, /auth/login, /auth/refresh, /auth/logout).
+# [BV] Vào → ra: email + mật khẩu → User (hoặc lỗi 401/429); refresh token cũ → token mới.
+# [BV] Thầy hỏi "sai mật khẩu nhiều lần thì sao?" → sai 5 lần trong 15 phút theo cặp IP + email thì khóa, trả 429.
 """Nghiệp vụ đăng ký, đăng nhập, xoay vòng và thu hồi refresh token."""
 
 from __future__ import annotations
@@ -61,6 +65,7 @@ def register_user(db: Session, email: str, password: str, display_name: str) -> 
     if existing is not None:
         return existing, False
     user = User(id=str(uuid.uuid4()), email=email, hashed_password=hashed,
+                # [BV] Người tự đăng ký luôn là learner. Admin chỉ tạo bằng lệnh seed_admin, không có API nâng quyền.
                 display_name=display_name.strip(), role="learner")
     db.add(user)
     try:
@@ -77,11 +82,13 @@ def register_user(db: Session, email: str, password: str, display_name: str) -> 
 def authenticate(db: Session, email: str, password: str, ip: str) -> User:
     email = normalize_email(email)
     key = attempt_key(ip, email)
+    # [BV] Kiểm khóa TRƯỚC khi kiểm mật khẩu: đang bị khóa thì trả 429 + Retry-After luôn.
     wait = login_attempts.locked_for(key)
     if wait:
         raise AppError(429, "LOGIN_LOCKED", "Bạn đã nhập sai quá nhiều lần. Hãy thử lại sau.",
                        retryable=True, headers={"Retry-After": str(wait)})
     user = db.scalar(select(User).where(User.email == email))
+    # [BV] Sai email hay sai mật khẩu đều trả chung câu "Email hoặc mật khẩu chưa đúng" → không lộ email có tồn tại không.
     ok = verify_password(password, user.hashed_password if user else DUMMY_HASH)
     if not ok or user is None or not user.is_active or user.is_synthetic:
         login_attempts.record_failure(key)
@@ -90,6 +97,7 @@ def authenticate(db: Session, email: str, password: str, ip: str) -> User:
     return user
 
 
+# [BV] Hạn refresh: tích "Ghi nhớ" = 30 ngày (trượt, mỗi lần refresh lại tính 30 ngày), không tích = 1 ngày; tối đa 90 ngày.
 def refresh_expiry(remember: bool, started_at: datetime, now: datetime) -> datetime:
     """3A: trượt 30 ngày (ghi nhớ) hoặc 1 ngày (phiên), nhưng không quá trần tuyệt đối 90 ngày từ lúc đăng nhập."""
     days = settings.remember_refresh_days if remember else settings.session_refresh_days
@@ -122,6 +130,7 @@ def rotate_refresh_token(db: Session, token: str | None) -> tuple[User, str, boo
     if not token:
         raise invalid
     now = utcnow()
+    # [BV] Xoay vòng refresh token: thu hồi token cũ và cấp token mới. Nếu 2 tab cùng gửi 1 token, chỉ 1 tab thắng.
     # Thu hồi có điều kiện trong một câu UPDATE: hai request dùng cùng token thì chỉ một cái thắng.
     result = db.execute(
         update(RefreshToken)

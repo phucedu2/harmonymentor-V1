@@ -1,3 +1,7 @@
+# [BV] File này: gắn cờ cảnh báo cho người duyệt bản nháp AI: sai trang, ý không có trong tài liệu, chép nguyên văn, nhắc tới hình.
+# [BV] Ai gọi: ai_job.run_part (lúc soạn) và ai_service.publish_draft (tính lại lúc xuất bản).
+# [BV] Vào → ra: các trang tài liệu + nội dung nháp → danh sách cờ; cờ nào chưa tick "Đã đối chiếu" thì chưa xuất bản được.
+# [BV] Thầy hỏi "chống AI chép nguyên văn sách thế nào?" → trùng 12 từ liên tiếp với trang nguồn là gắn cờ "chép nguyên văn".
 """Cờ cho người duyệt bản nháp AI (ADR-033, đợt 3): trang sai, bám nguồn thấp, chép nguyên văn, nhắc tới hình/ví dụ,
 khối trộn ý cũ.
 
@@ -25,6 +29,7 @@ from ..ai.tutor.bm25 import strip_accents, tokenize
 GROUND_MIN = {"tfidf": 0.30, "e5": 0.89}
 # Trang khác trong phần giống hơn trang được trích ít nhất chừng này = AI ghi nhầm trang (cờ wrong_page).
 BETTER_PAGE_MARGIN = {"tfidf": 0.05, "e5": 0.02}
+# [BV] Muốn chặt/lỏng hơn thì đổi con số 12 này.
 VERBATIM_N = 12          # N4: chuỗi 12 từ liên tiếp trùng trang nguồn = chép nguyên văn
 _FIGURE = re.compile(
     r"(?<!\w)(?:(?:xem|như|theo)\s+)?(?:ví dụ|vd\.?|hình|bảng|sơ đồ|khuông nhạc|khuông|bản nhạc|example|figure|fig\.|table|staff|"

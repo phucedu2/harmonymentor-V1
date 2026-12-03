@@ -1,3 +1,7 @@
+# [BV] File này: AI soạn CẢ tài liệu chạy nền: chia theo chương (≤ 15 trang/phần), mỗi phần 1 lần gọi Gemini → 1 bản nháp.
+# [BV] Ai gọi: router.py POST /admin/ai/documents/{id}/summarize (nút "AI soạn cả tài liệu"), /ai/jobs/{id}/resume, /cancel.
+# [BV] Vào → ra: mã tài liệu → AiSummaryJob có danh sách phần (pending/running/done/failed) + nhật ký từng bước; trang Admin hỏi tiến độ.
+# [BV] Thầy hỏi "sao phải chạy nền?" → tài liệu dài cần nhiều phút; chạy trong luồng riêng để request trả ngay, trình duyệt không bị treo.
 """AI tóm tắt CẢ tài liệu thành các bài nháp, chạy nền (ADR-029, Phúc chọn 1A 2A 3A 4A 5A 6A 7A 8A ngày 18/11/2026).
 
 Luồng:
@@ -41,6 +45,7 @@ from ..services.learning_service import visible_lessons
 from . import ai_review, ai_service
 from .content_service import AdminContentError, audit
 
+# [BV] Mỗi phần tối đa 15 trang và 24.000 ký tự gửi Gemini.
 PART_PAGES = 15            # như giới hạn cũ của một lần soạn: đầu ra 8192 token đủ cho 2–5 khối + 20 câu
 PART_CHARS = 24000         # chữ gửi AI mỗi phần (~6–8 nghìn token), dư chỗ cho danh mục kiến thức đã có
 MIN_PART_CHARS = 1500      # chương quá ngắn thì gộp với chương sau để không tạo bài một đoạn
@@ -102,6 +107,7 @@ def heading_of(text: str) -> str | None:
     return None
 
 
+# [BV] Chia phần bằng luật (dòng "Chương 2", "Bài 3"...), bỏ bìa/mục lục; không tốn lượt Gemini, chạy lại ra cùng kết quả.
 def plan_parts(pages: Sequence[str], dropped: set[int]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Trả (các phần, các trang bị bỏ). Phần = {index, page_from, page_to, heading, pages: [số trang nội dung]}."""
     skipped: list[dict[str, Any]] = []
@@ -324,6 +330,7 @@ class _Log:
         self._t = now
 
 
+# [BV] Một phần đi qua các bước: extract → retrieve (đoạn đã có giống nhất) → generate (Gemini) → validate (Engine) → dedup → flags → draft.
 def run_part(db: Session, admin_id: str | None, provider: LLMProvider, doc: SourceDocument, part: dict[str, Any],
              sim: Similarity, catalog_text: str | None = None) -> dict[str, Any]:
     """Soạn một phần. Trả phần đã cập nhật (status done/no_new/not_theory). Lỗi AI ném ra cho run_job xử lý.
@@ -331,6 +338,7 @@ def run_part(db: Session, admin_id: str | None, provider: LLMProvider, doc: Sour
     log = _Log()
     text, used_pages, truncated = ai_service.document_text(doc, part["pages"], PART_CHARS)
     log.add("extract", inp=len(part["pages"]), out=len(used_pages), note=truncated, chars=len(text))
+    # [BV] Gửi kèm kiến thức web ĐÃ CÓ để AI chỉ soạn ý mới, không soạn trùng bài cũ.
     context, context_refs = context_prompt(sim, [doc.pages[n - 1] for n in used_pages])
     log.add("retrieve", out=len(context_refs), note="; ".join(context_refs[:6]) or None, backend=sim.backend)
     user = (f"Nguồn: {doc.source_title}\nPhần: {part['heading']} (trang {part['page_from']}–{part['page_to']})\n"
@@ -462,6 +470,7 @@ def create_job(db: Session, admin: User, provider: LLMProvider | None, doc_id: s
 
 # ADR-042: 429 theo phút (provider đã chờ 30 giây mà vẫn bị chặn) thì việc nền chờ thêm 60 giây rồi làm lại phần đó
 # đúng 1 lần, thay vì tạm dừng như hết hạn mức ngày.
+# [BV] Bị 429 theo phút: chờ 60 giây rồi làm lại phần đó 1 lần; vẫn bị → tạm dừng (Admin bấm "Chạy tiếp").
 MINUTE_WAIT_S = 60.0
 
 
@@ -497,6 +506,7 @@ def run_job(job_id: str, provider: LLMProvider, session_factory: Callable[[], Se
                         audit(db, admin, "ai.job.done", "ai_summary_job", job.id, {"drafts": sum(p["status"] == "done" for p in parts)})
                     db.commit()
                     return
+                # [BV] Hết hạn mức ngày → tạm dừng ở phần đang chờ, không mất phần đã xong.
                 if budget.remaining(db, "authoring", clock()) == 0:
                     # V5: một bộ đếm theo khóa Gemini, đếm cả việc không có người tạo (created_by rỗng).
                     job.status, job.pause_reason = "paused", "daily_limit"
@@ -540,6 +550,7 @@ def run_job(job_id: str, provider: LLMProvider, session_factory: Callable[[], Se
                 db.refresh(job)
                 parts = [done if p["index"] == todo["index"] else p for p in (dict(x) for x in job.parts)]
                 _set_parts(job, parts)
+                # [BV] 2 phần liền lỗi → dừng, tránh đốt hết lượt khi Gemini trục trặc.
                 if failures >= 2:
                     # Hai phần liền nhau lỗi: Gemini đang trục trặc, dừng lại thay vì đốt hết lượt.
                     job.status, job.pause_reason = "paused", "unavailable"
@@ -557,6 +568,7 @@ def start_job(job_id: str, provider: LLMProvider, session_factory: Callable[[], 
         if job_id in _active:
             return
         _active.add(job_id)   # đánh dấu trước khi luồng chạy để job_view không tưởng là việc bị bỏ dở
+    # [BV] Chạy trong một luồng (thread) nền; _active đảm bảo mỗi việc chỉ có 1 luồng chạy.
     threading.Thread(target=run_job, args=(job_id, provider, session_factory), daemon=True, name=f"ai-job-{job_id[:8]}").start()
 
 

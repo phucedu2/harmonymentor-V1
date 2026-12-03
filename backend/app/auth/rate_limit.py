@@ -1,3 +1,7 @@
+# [BV] File này: rate limit (giới hạn tần suất) cho đăng ký, quên mật khẩu, gửi lại thư xác minh, kiểm token.
+# [BV] Ai gọi: router.py qua hàm _limit(); vượt thì trả 429 + Retry-After.
+# [BV] Vào → ra: (khóa, giới hạn, cửa sổ giây) → 0 nếu được phép, hoặc số giây phải chờ.
+# [BV] Thầy hỏi "chống spam gửi mail thế nào?" → mỗi email tối đa 3 thư quên mật khẩu/giờ, mỗi IP 10/giờ.
 """Giới hạn tần suất kiểu cửa sổ cố định cho quên mật khẩu, gửi lại thư xác minh, đăng ký (ADR-040).
 
 Dùng chung hạ tầng với khóa đăng nhập: Redis khi có REDIS_URL (nhiều tiến trình chia sẻ bộ đếm),
@@ -54,6 +58,7 @@ class RedisRateLimitStore:
         name = f"rl:{key}"
         try:
             pipe = self._redis.pipeline()
+            # [BV] Cửa sổ cố định: INCR tăng đếm, lần đầu đặt TTL = cửa sổ; hết TTL Redis tự xóa, đếm lại từ 0.
             pipe.incr(name)
             pipe.expire(name, window_seconds, nx=True)
             pipe.ttl(name)
@@ -77,6 +82,7 @@ rate_limits: RateLimitStore = build_store()
 
 HOUR = 3600
 # A3: 3 yêu cầu / email / giờ và 10 / IP / giờ. Đăng ký 10 / IP / giờ (quyết định A của Phúc, 25/11).
+# [BV] Các con số giới hạn: sửa ở đây (đăng ký đọc từ REGISTER_PER_IP_HOUR trong .env, mặc định 10).
 FORGOT_PER_EMAIL = 3
 FORGOT_PER_IP = 10
 RESEND_VERIFY_PER_USER = 3

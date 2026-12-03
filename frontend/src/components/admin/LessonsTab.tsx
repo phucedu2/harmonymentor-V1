@@ -1,3 +1,7 @@
+// [BV] File này: tab Bài học: danh sách bài, sửa chữ khối → lưu nháp → xuất bản, ẩn/hiện, xóa mềm, sắp xếp, nhập file YAML/JSON.
+// [BV] Ai gọi: AdminHomePage (tab "Bài học"); bên trong mở ExercisesPanel, CardsPanel, ExamplesPanel, TemplatesPanel, SkillsSection.
+// [BV] Vào → ra: thao tác của Admin → gọi api.admin* (PUT/POST /api/v1/admin/...) → tải lại danh sách.
+// [BV] Thầy hỏi "sửa bài thì học viên thấy liền không?" → không: Lưu = bản nháp; chỉ khi bấm "Xuất bản" học viên mới thấy.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, type AdminBlock, type AdminImportRow, type AdminLessonDetail, type AdminLessonRow, type AdminRevision } from "../../api";
 import { Button } from "../ui/Button";
@@ -25,6 +29,7 @@ const BLOCK_VI: Record<string, string> = { theory: "Lý thuyết", callout: "Ô 
 const fieldName = (k: string) => FIELD_VI[k] ?? k;
 const errMsg = (e: unknown) => (e as { message?: string }).message ?? "Có lỗi xảy ra, thử lại sau.";
 
+// [BV] Hộp báo của Music Engine: chỗ nào câu chữ sai nhạc lý thì hiện ở đây trước khi xuất bản.
 function EngineBox({ report }: { report: AdminBlock["engine"] }) {
   if (!report.checked) return <p className="text-xs text-muted">Music Engine: không có khẳng định nốt/hợp âm nào để soát.</p>;
   if (!report.contradicted.length) return <p className="text-xs text-success">Music Engine đã soát {report.checked} khẳng định: không thấy chỗ sai ({report.verified} khớp, {report.unsupported} chưa kiểm được).</p>;
@@ -71,6 +76,7 @@ function BlockEditor({ lessonId, block, onChanged, controls }: { lessonId: strin
   const run = async (fn: () => Promise<void>) => { setBusy(true); setMsg(null); try { await fn(); } catch (e) { setMsg(errMsg(e)); } finally { setBusy(false); } };
 
   const save = () => run(async () => { const r = await api.adminSaveDraft(lessonId, block.id, payload, note); setRev({ id: r.revision_id, engine: r.engine }); setAck(false); setMsg("Đã lưu bản nháp. Học sinh chưa thấy thay đổi."); });
+  // [BV] ack = Admin đã tích "đã xem cảnh báo Engine"; còn cờ mà chưa tích thì nút Xuất bản bị khóa.
   const publish = () => run(async () => { await api.adminPublish(rev!.id, ack); setRev(null); setMsg("Đã xuất bản. Học sinh thấy ngay nội dung mới."); onChanged(); });
   const loadHistory = () => run(async () => setHistory(await api.adminHistory(lessonId, block.id)));
   const restore = (id: string | null) => run(async () => {
@@ -130,6 +136,7 @@ function LessonEditor({ id, onBack, onChanged }: { id: string; onBack: () => voi
   useEffect(() => { if (loaded) headingRef.current?.focus(); }, [loaded]);
   const toggleHidden = async () => {
     if (!detail) return;
+    // [BV] Ẩn/hiện bài: đảo cờ hidden, học viên không thấy bài ẩn trong lộ trình.
     try { await api.adminVisibility(id, !detail.lesson.hidden); await load(); onChanged(); } catch (e) { setError(errMsg(e)); }
   };
   const remove = async () => {
@@ -218,6 +225,7 @@ function ImportCard({ onDone }: { onDone: () => void }) {
     if (!file) return;
     setBusy(true); setErrors([]); setResult(null);
     try {
+      // [BV] dry = "Kiểm thử": backend chỉ báo sẽ thêm/sửa gì, chưa ghi vào CSDL.
       const r = await api.adminImport(file, dry);
       setResult({ dry, rows: r.lessons });
       if (!dry) { setFile(null); setFileKey((k) => k + 1); onDone(); }

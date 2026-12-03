@@ -1,3 +1,7 @@
+# [BV] File này: Music Engine tự viết lời giải và giải thích từng phương án sai (không gọi Gemini).
+# [BV] Ai gọi: ai_questions.fill_explanations, ai_service.fill_explanations (nút "Điền lời giải" ở bản nháp).
+# [BV] Vào → ra: câu hỏi có phần kiểm (quãng, hợp âm...) → câu chữ lời giải, vd "Từ C lên E: 4 nửa cung → quãng 3 trưởng".
+# [BV] Thầy hỏi "sao không để AI viết lời giải?" → Engine biết chắc đáp án và cách đếm nên lời giải luôn đúng, không tốn lượt Gemini.
 """Lời giải và giải thích từng phương án sai do Music Engine viết (Phúc chốt 27/11/2026, câu 4A và 5A).
 
 Vì sao Engine viết chứ không để Gemini viết: câu tính được (quãng, số La Mã, nốt hợp âm, âm giai, tên hợp âm) thì Engine

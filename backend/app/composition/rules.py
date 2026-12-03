@@ -1,3 +1,6 @@
+# [BV] File này: luật gợi ý hợp âm (độ lạ 0–3: cùng chức năng, át phụ, mượn, điệu thức, tritone, chromatic mediant) và phân tích vòng.
+# [BV] Ai gọi: router.py /composition/suggestions, /composition/analyze.
+# [BV] Vào → ra: giọng + vòng hợp âm + vị trí ô → danh sách ứng viên có lý do tiếng Việt; hợp âm dựng bằng Music Engine.
 """Composition Engine (FR-18): gợi ý hợp âm theo luật có tên, mức độ lạ 0–3, và phân tích vòng hợp âm.
 
 Vì sao tách khỏi Music Engine: Music Engine giữ sự thật nhạc lý (tên nốt, quãng, hợp âm, giọng). Module này chỉ

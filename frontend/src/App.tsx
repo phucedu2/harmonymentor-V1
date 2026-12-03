@@ -1,3 +1,7 @@
+// [BV] File này: bản đồ đường dẫn (route) của web: trang công khai, khu học /app, khu quản trị /admin.
+// [BV] Ai gọi: main.tsx; React Router đọc URL rồi chọn trang.
+// [BV] Vào → ra: URL trên thanh địa chỉ → component trang tương ứng.
+// [BV] Thầy hỏi "lazy là gì?" → mỗi trang tải khi mở (tách gói), trang chủ mở nhanh hơn.
 import { lazy } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { RequireAdmin, RequireAuth } from "./auth/guards";
@@ -36,6 +40,7 @@ const router = createBrowserRouter([
     ],
   },
   {
+    // [BV] /app/*: bọc RequireAuth → phải đăng nhập.
     path: "app",
     element: <RequireAuth><AppLayout /></RequireAuth>,
     children: [
@@ -50,6 +55,7 @@ const router = createBrowserRouter([
     ],
   },
   {
+    // [BV] /admin: RequireAuth + RequireAdmin → phải là admin (backend vẫn tự kiểm 403).
     path: "admin",
     element: <RequireAuth><AppLayout /></RequireAuth>,
     children: [{ index: true, element: <RequireAdmin><AdminHomePage /></RequireAdmin> }],

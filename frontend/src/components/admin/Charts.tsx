@@ -1,3 +1,6 @@
+// [BV] File này: biểu đồ đường và thanh vẽ bằng SVG tự viết (không thêm thư viện biểu đồ).
+// [BV] Ai gọi: StatsTab.
+// [BV] Vào → ra: mảng số liệu từ backend → hình SVG; màu lấy theo theme sáng/tối.
 // Biểu đồ SVG thuần cho trang Quản trị. Không dùng thư viện để giữ bundle nhỏ; mọi số do backend tính.
 // FE-025: màu lấy từ token theme (đổi theo sáng/tối và nhận diện) thay vì mã cứng #2563eb…; mã cứng
 // cam #d97706 trên nền trắng chỉ 3,18:1 (chú thích chữ cần 4,5:1). Ba đường còn khác nét (liền, chấm, gạch)

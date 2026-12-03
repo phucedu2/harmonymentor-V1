@@ -1,3 +1,6 @@
+# [BV] File này: nạp các "style pack" (pop, rock, jazz, bossa, funk, lofi, ballad, indie, rnb): mẫu nhịp viết bằng chuỗi ký tự.
+# [BV] Ai gọi: arranger.py, song.py. (Thắng làm chính.)
+# [BV] Vào → ra: tên phong cách → dict cấu hình (bpm, mẫu trống/phím/bass/guitar, cảm giác swing).
 """Style pack của bộ phối khí (ADR-012 đề xuất): dữ liệu, không phải code, để nhóm đọc và chỉnh như bản nhạc.
 
 Mỗi phong cách một file. Mẫu nhịp viết bằng chuỗi, mỗi ký tự là một ô lưới (16 ô/ô nhịp = nốt móc kép,

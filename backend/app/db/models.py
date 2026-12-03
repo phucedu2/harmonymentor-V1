@@ -20,6 +20,7 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+# [BV] Bảng users: email (duy nhất), hashed_password (bcrypt), role learner/admin, is_active, is_synthetic (người học mô phỏng, không đăng nhập được).
 class User(Base):
     __tablename__ = "users"
 
@@ -46,6 +47,7 @@ class User(Base):
     email_verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+# [BV] Bảng refresh_tokens: mỗi lần đăng nhập/refresh là 1 dòng; revoked_at có giá trị = đã thu hồi (đăng xuất/xoay vòng).
 class RefreshToken(Base):
     """Refresh token đã cấp; chỉ lưu SHA-256 để lộ CSDL cũng không dùng lại được (NFR-18)."""
 
@@ -62,6 +64,7 @@ class RefreshToken(Base):
     session_started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+# [BV] Token đặt lại mật khẩu: used_at để "dùng 1 lần", expires_at để hết hạn sau 30 phút.
 class PasswordResetToken(Base):
     """Liên kết đặt lại mật khẩu dùng một lần (ADR-040). Chỉ lưu SHA-256; token gốc chỉ nằm trong email."""
 

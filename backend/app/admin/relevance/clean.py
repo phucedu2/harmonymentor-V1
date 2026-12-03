@@ -1,3 +1,6 @@
+# [BV] File này: làm sạch chữ đã trích và bỏ các dòng giống "lệnh tấn công AI" (prompt injection) trước khi gửi Gemini.
+# [BV] Ai gọi: gate.evaluate.
+# [BV] Vào → ra: chữ thô → (chữ sạch, số dòng bị bỏ, ...). Vd dòng "Bỏ qua mọi hướng dẫn trước..." bị loại.
 """Làm sạch chữ đã trích và lọc dòng giống chỉ dẫn tấn công (prompt injection) trước khi chữ tới bộ sinh bài."""
 
 from __future__ import annotations

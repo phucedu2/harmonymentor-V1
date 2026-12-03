@@ -1,3 +1,7 @@
+// [BV] File này: trang Đăng nhập (/dang-nhap): form email + mật khẩu + "Ghi nhớ đăng nhập".
+// [BV] Ai gọi: nút "Đăng nhập" ở đầu trang, hoặc RequireAuth chuyển tới khi chưa đăng nhập.
+// [BV] Vào → ra: email, mật khẩu → useAuth().login() → POST /auth/login → chuyển tới ?next hoặc /app.
+// [BV] Thầy hỏi "sai nhiều lần thì giao diện làm gì?" → nhận 429 LOGIN_LOCKED, khóa nút và đếm ngược theo Retry-After.
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
@@ -27,6 +31,7 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   // B4: đếm ngược theo Retry-After khi bị khóa vì sai quá nhiều lần.
+  // [BV] useEffect (chạy sau khi vẽ): mỗi giây giảm lockedFor 1 → đồng hồ đếm ngược.
   useEffect(() => {
     if (lockedFor <= 0) return;
     const timer = window.setTimeout(() => setLockedFor((s) => s - 1), 1000);
@@ -44,6 +49,7 @@ export default function LoginPage() {
       await login(email.trim(), password, remember);
       navigate(next, { replace: true });
     } catch (err) {
+      // [BV] Bị khóa: lấy số giây từ header Retry-After (mặc định 900 = 15 phút). Sai thì xóa ô mật khẩu.
       if (err instanceof ApiRequestError && err.code === "LOGIN_LOCKED") setLockedFor(err.retryAfterSeconds ?? 900);
       setError(authErrorMessage(err));
       setPassword("");
@@ -82,6 +88,7 @@ export default function LoginPage() {
           }
         />
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+          {/* [BV] Ghi nhớ: tích = phiên 30 ngày; bỏ tích = cookie mất khi đóng trình duyệt (máy dùng chung). */}
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-5 accent-primary" />
           <span>Ghi nhớ đăng nhập trên thiết bị này<span className="block text-xs text-muted">Bỏ chọn nếu đây là máy dùng chung.</span></span>
         </label>

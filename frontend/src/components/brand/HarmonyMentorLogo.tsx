@@ -1,3 +1,6 @@
+// [BV] File này: logo "Cuộn I–IV–V–I" dạng SVG trong React (nhóm chọn 30/10). File sinh bằng script, sửa logo thì chạy lại script.
+// [BV] Ai gọi: Logo.tsx (đầu trang), AuthLayout.
+// [BV] Vào → ra: variant ngang/biểu tượng, animate → SVG; màu theo biến CSS nên tự đổi sáng/tối.
 // Logo chính thức Harmony Mentor "Cuộn I–IV–V–I" (ADR-007). File sinh từ docs/thuong-hieu/_nguon/gen_react.js (REPO_OUT), đừng sửa tay.
 // Dùng: <HarmonyMentorLogo className="h-9 w-auto" />  ·  <HarmonyMentorLogo variant="bieu-tuong" className="size-8" />  ·  <HarmonyMentorLogo animate />
 // Màu lấy từ biến --hm-logo-* trong logo.css, nên tự đổi theo chế độ sáng/tối.

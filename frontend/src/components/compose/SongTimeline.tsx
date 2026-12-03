@@ -1,3 +1,6 @@
+// [BV] File này: dòng thời gian "Cấu trúc bài" (Intro/Verse/Chorus...): dải màu theo đoạn, kéo thả đổi thứ tự, đường năng lượng, con trỏ phát.
+// [BV] Ai gọi: CompositionLabPage khi ở chế độ Bài hát.
+// [BV] Vào → ra: danh sách đoạn + bản phối → hình dòng thời gian; kéo/bấm ◀ ▶ → onChange(đoạn mới) báo ngược lên trang.
 // Dòng thời gian "Cấu trúc bài" (QĐ 2A): dải đoạn màu theo loại, rộng theo thời lượng, kéo thả đổi thứ tự (chuột) hoặc
 // nút ◀ ▶ (bàn phím, điện thoại); đường cong năng lượng thiết kế vẽ bên dưới, có dấu ▲ ở điểm bất ngờ; con trỏ phát chạy qua.
 import { useState, type DragEvent, type KeyboardEvent } from "react";

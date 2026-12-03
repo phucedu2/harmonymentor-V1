@@ -1,3 +1,7 @@
+# [BV] File này: nhập bài học từ file YAML/JSON (bài, khối, câu hỏi, thẻ ôn, nguồn); nhập lại cùng file là cập nhật, không tạo trùng.
+# [BV] Ai gọi: admin/router.py POST /admin/import ← nút "Nhập từ file" trong tab Bài học.
+# [BV] Vào → ra: file ≤ 1 MB → kiểm toàn bộ → báo cáo bài/câu thêm, sửa; lỗi một chỗ thì không ghi gì cả.
+# [BV] Thầy hỏi "file YAML độc hại thì sao?" → dùng yaml.safe_load (không tạo đối tượng Python tùy ý) + giới hạn 1 MB, 20 bài.
 """Nhập nội dung từ file JSON/YAML (FR-ADM-39, Phúc 4A).
 
 Một file gồm một hay nhiều bài: khối lý thuyết, câu luyện tập, nguồn. Mỗi bài và mỗi câu có mã cố định (`code`, `key`)
@@ -77,6 +81,7 @@ def _parse(raw: bytes, filename: str) -> Any:
     try:
         if filename.lower().endswith(".json"):
             return json.loads(text)
+        # [BV] safe_load chỉ đọc dữ liệu thường (chuỗi, số, danh sách), không chạy code trong file.
         return yaml.safe_load(text)   # safe_load: không dựng đối tượng Python tùy ý từ file
     except (json.JSONDecodeError, yaml.YAMLError) as exc:
         raise AdminContentError("IMPORT_SYNTAX", f"File sai cú pháp: {str(exc).splitlines()[0][:200]}") from exc
@@ -193,6 +198,7 @@ def _sync_blocks(db: Session, lesson: Lesson, blocks: list[dict[str, Any]]) -> b
 def import_content(db: Session, admin: User, raw: bytes, filename: str, dry_run: bool = False) -> dict[str, Any]:
     data = _parse(raw, filename)
     lessons, errors = _validate(db, data)
+    # [BV] "Tất cả hoặc không": có lỗi ở bất kỳ đâu thì dừng trước khi ghi, CSDL không bị nhập nửa chừng.
     if errors:
         raise AdminContentError("IMPORT_INVALID", f"File có {len(errors)} lỗi, chưa nhập gì: " + " | ".join(errors[:30]))
     report: list[dict[str, Any]] = []

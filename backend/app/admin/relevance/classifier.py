@@ -1,3 +1,6 @@
+# [BV] File này: bộ phân loại "có phải nhạc lý không" nhóm tự huấn luyện (TF-IDF hoặc vector e5 + hồi quy logistic), chạy CPU.
+# [BV] Ai gọi: scorer.py khi cấu hình RELEVANCE_SCORER chọn mô hình tự train.
+# [BV] Vào → ra: đoạn chữ → xác suất 0..1; file mô hình là JSON, kiểm SHA-256 trước khi dùng (không dùng pickle vì có thể chạy mã lạ).
 """Bộ phân loại "liên quan nhạc lý" tự huấn luyện (G6, góp ý thầy T6). Chạy được trên CPU, không cần torch/sklearn lúc chạy.
 
 Hai mô hình, huấn luyện bằng app/ml/relevance_train.py, lưu ở backend/models/relevance/ cùng manifest.json (phiên bản, SHA-256, số đo):

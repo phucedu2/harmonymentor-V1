@@ -1,3 +1,7 @@
+// [BV] File này: thẻ Bảo mật ở Hồ sơ: đổi mật khẩu (có tùy chọn đăng xuất thiết bị khác) + banner nhắc xác minh email.
+// [BV] Ai gọi: ProfilePage; banner VerifyEmailBanner hiện trong khu học khi email chưa xác minh.
+// [BV] Vào → ra: mật khẩu cũ + mới → POST /auth/change-password → nhận phiên mới cho máy này.
+// [BV] Thầy hỏi "đổi mật khẩu xong các máy khác thế nào?" → tích ô thì mọi refresh token khác bị thu hồi, JWT cũ cũng chết ngay.
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../../../auth/AuthProvider";
 import { authApi, passwordRules } from "../../../auth/authApi";
@@ -34,6 +38,7 @@ export function SecurityCard({ user, onChanged }: { user: User; onChanged: () =>
     setSubmitting(true);
     try {
       const session = await authApi.changePassword(current, next, signOutOthers);
+      // [BV] Vé cũ đã chết khi đổi mật khẩu → dùng phiên mới máy chủ vừa cấp để không bị đá ra.
       adoptSession(session);
       setCurrent("");
       setNext("");

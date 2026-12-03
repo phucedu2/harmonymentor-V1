@@ -1,3 +1,7 @@
+// [BV] File này: tab "AI soạn bài": công tắc AI, tải tài liệu, AI soạn cả tài liệu (theo dõi tiến độ), sửa/duyệt bản nháp, xuất bản, hiện bài.
+// [BV] Ai gọi: AdminHomePage (tab "AI soạn bài").
+// [BV] Vào → ra: file/chữ dán + nguồn + tick quyền dùng → /admin/ai/*; hiện bản nháp có cờ "Cần duyệt", "Engine đã kiểm".
+// [BV] Thầy hỏi "AI có tự đăng bài không?" → không: Admin phải tick duyệt câu + đối chiếu cờ, bấm Xuất bản (bài ẩn), rồi bấm Hiện.
 import { useEffect, useState, type FormEvent } from "react";
 import { api, type AiBudget, type AiDocument, type AiDraft, type AiDraftRow, type AiFlag, type AiJob, type AiQuality, type AiQuestion, type AiQuestionKind } from "../../api";
 import { useSkillName } from "./skillNames";
@@ -21,6 +25,7 @@ const NODE: Record<string, string> = {
 };
 // Hạn mức Gemini chung (ADR-039, V5): GEMINI_DAILY_BUDGET lượt/ngày, 40% soạn bài, 60% AI Tutor.
 // 27/11/2026: hai bên cùng ghi "còn" (trước đây soạn bài ghi còn, Tutor ghi đã dùng nên dễ đọc nhầm) và nói rõ hết lượt thì sao.
+// [BV] Dòng hạn mức Gemini còn lại hôm nay (đặt lại 15:00 giờ VN).
 function BudgetLine({ budget }: { budget?: AiBudget }) {
   if (!budget || !budget.total) return null;
   const left = Math.max(0, budget.authoring.limit - budget.authoring.used);
@@ -98,12 +103,14 @@ function DraftEditor({ draftId, onClose }: { draftId: string; onClose: () => voi
   const run = async (key: string, fn: () => Promise<void>) => { setBusy(key); setMsg(null); try { await fn(); } catch (e) { setMsg(errMsg(e)); } finally { setBusy(null); } };
   const save = () => run("save", async () => { setDraft(await api.aiSaveDraft(draft.id, body())); setAck(false); setMsg("Đã lưu, soát lại bằng Music Engine và tính lại cờ duyệt."); });
   // Lưu trước khi xuất bản: dấu "Đã duyệt" vừa tick chỉ có hiệu lực khi máy chủ đã lưu (máy chủ kiểm lại lúc xuất bản).
+  // [BV] Xuất bản: lưu trước (để dấu "Đã duyệt" lên máy chủ), máy chủ kiểm lại; bài ra ở trạng thái ẨN.
   const publish = () => run("publish", async () => {
     const saved = await api.aiSaveDraft(draft.id, body());
     const left = unackedCount(saved.flags, saved.content.acknowledged_flags);
     if (left) { setDraft(saved); setMsg(`Sửa đổi vừa rồi sinh ${left} cờ mới cần đối chiếu trước khi xuất bản.`); return; }
     const r = await api.aiPublish(draft.id, ack);
     setMsg(`Đã xuất bản bài “${r.title}” ở trạng thái ẨN. Bấm “Xem như học sinh” để kiểm, rồi “Hiện cho học sinh”.`); await load(); });
+  // [BV] "Hiện cho học sinh": bỏ ẩn bài và nạp bài vào kho AI Tutor (Qdrant).
   const reveal = () => run("reveal", async () => {
     const r = await api.adminVisibility(draft.published_lesson_id!, false);
     setMsg(`Học sinh đã thấy bài.${r.tutor_index ? ` AI Tutor đã nạp ${r.tutor_index.chunks} đoạn${r.tutor_index.qdrant === "error" ? " (Qdrant lỗi, AI Tutor vẫn tìm được bằng đường dự phòng)" : ""}.` : ""}`);
@@ -323,6 +330,7 @@ export default function AiDraftTab() {
   const loadStatus = () => api.aiStatus().then((s) => { setEnabled(s.enabled); setAi(s); }).catch(() => setEnabled(false));
   useEffect(() => { loadStatus(); load(); }, []);
   // ADR-036: công tắc lưu CSDL, tắt cả AI Tutor lẫn soạn bài; khóa Gemini vẫn chỉ nằm trong .env.
+  // [BV] Công tắc AI toàn hệ thống: tắt thì AI Tutor + AI soạn bài ngừng gọi Gemini, app vẫn chạy.
   const flipSwitch = async () => {
     if (!ai) return;
     if (ai.switch_on && !window.confirm("Tắt AI cho toàn hệ thống? AI Tutor và AI soạn bài dừng gọi Gemini, app vẫn chạy bằng luật dự phòng.")) return;
@@ -335,6 +343,7 @@ export default function AiDraftTab() {
   const anyRunning = jobs.some((j) => j.status === "running");
   useEffect(() => {
     if (!anyRunning || openId) return;
+    // [BV] Polling (hỏi lại định kỳ): mỗi 3 giây hỏi tiến độ việc chạy nền.
     const t = window.setInterval(() => {
       api.aiJobs().then((next) => {
         setJobs(next);
@@ -348,6 +357,7 @@ export default function AiDraftTab() {
     setBusyKey(key); setMsg(null);
     try { const m = await fn(); if (m) setMsg(m); } catch (err) { setMsg(errMsg(err)); } finally { setBusyKey(null); }
   };
+  // [BV] Tải tài liệu: backend kiểm loại file + cổng nhạc lý; lạc đề thì báo lý do.
   const upload = (e: FormEvent) => {
     e.preventDefault();
     if (!file) return;

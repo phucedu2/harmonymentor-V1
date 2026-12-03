@@ -1,3 +1,6 @@
+// [BV] File này: mục "Lộ trình" trang chủ: các chặng học, thanh tiến độ chạy theo cuộn (GSAP ScrollTrigger).
+// [BV] Ai gọi: HomePage.
+// [BV] Vào → ra: danh sách bài (curriculum.ts) → thẻ chặng; tắt hoạt ảnh khi người dùng chọn giảm chuyển động.
 import { useRef } from "react";
 import { Alert } from "../../../components/ui/Alert";
 import { Button } from "../../../components/ui/Button";

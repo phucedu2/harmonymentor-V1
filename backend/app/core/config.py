@@ -27,6 +27,7 @@ class Settings:
     # Xác thực (ADR-004, NFR-18/19). APP_ENV=production bắt buộc có JWT_SECRET.
     app_env: str = os.getenv("APP_ENV", "development")
     jwt_secret: str = os.getenv("JWT_SECRET", "")
+    # [BV] Thời hạn access token (JWT) = 30 phút. Đổi ở .env: JWT_ACCESS_MINUTES.
     access_token_minutes: int = int(os.getenv("JWT_ACCESS_MINUTES", "30"))
     refresh_token_days: int = int(os.getenv("JWT_REFRESH_DAYS", "7"))  # cũ, không còn dùng (thay bằng 3 biến dưới)
     # ADR-040 (3A): có "Ghi nhớ đăng nhập" thì phiên trượt 30 ngày, không thì 1 ngày + cookie phiên; trần tuyệt đối 90 ngày.
@@ -53,6 +54,7 @@ class Settings:
     email_from: str = os.getenv("EMAIL_FROM", "HarmonyMentor <no-reply@harmonymentor.local>")
     # Địa chỉ web người dùng mở; liên kết trong email ghép từ đây. Web chỉ chạy bằng Docker trên máy cá nhân.
     frontend_base_url: str = os.getenv("FRONTEND_BASE_URL", "http://localhost:5173")
+    # [BV] Liên kết quên mật khẩu hết hạn sau 30 phút; liên kết xác minh email sau 24 giờ.
     password_reset_minutes: int = int(os.getenv("PASSWORD_RESET_MINUTES", "30"))
     email_verify_hours: int = int(os.getenv("EMAIL_VERIFY_HOURS", "24"))
     # Đăng ký tối đa / IP / giờ (Phúc chọn A, 25/11). Test giao diện đặt cao vì mọi tài khoản thử đi từ 127.0.0.1.

@@ -1,3 +1,7 @@
+// [BV] File này: trang Đăng ký (/dang-ky): tên hiển thị, email, mật khẩu có thước đo độ mạnh.
+// [BV] Ai gọi: nút "Đăng ký"/"Tạo tài khoản" ở trang chủ và trang đăng nhập.
+// [BV] Vào → ra: form → POST /auth/register → 201 đăng nhập luôn rồi mời làm bài kiểm tra đầu vào; 202 → màn "kiểm tra hộp thư".
+// [BV] Thầy hỏi "email trùng thì báo gì?" → không báo trùng (tránh lộ email), chỉ hiện "kiểm tra hộp thư".
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
@@ -57,6 +61,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       const result = await register({ display_name: form.display_name.trim(), email: form.email.trim(), password: form.password });
+      // [BV] Máy chủ trả 202 (email đã có) → hiện màn "Kiểm tra hộp thư", giống hệt người dùng mới nhìn thấy.
       if ("status" in result) { setPendingEmail(form.email.trim()); setSubmitting(false); return; }
       // UC-06: người mới đăng ký được mời làm bài kiểm tra đầu vào (bỏ qua được), trừ khi đang đi tới trang khác.
       navigate(next === "/app" ? "/app/kiem-tra-dau-vao" : next, { replace: true });

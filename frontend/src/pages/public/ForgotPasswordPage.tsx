@@ -1,3 +1,7 @@
+// [BV] File này: trang Quên mật khẩu (/quen-mat-khau): nhập email để nhận liên kết đặt lại.
+// [BV] Ai gọi: liên kết "Quên mật khẩu?" ở trang đăng nhập.
+// [BV] Vào → ra: email → POST /auth/forgot-password (luôn 202) → màn "kiểm tra hộp thư", nút gửi lại sau 60 giây.
+// [BV] Thầy hỏi "nhập email không tồn tại thì sao?" → vẫn thấy cùng màn hình, nên không ai dò được email nào có tài khoản.
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { authApi } from "../../auth/authApi";
@@ -9,6 +13,7 @@ import { CheckInbox } from "./auth/CheckInbox";
 import { FormError } from "./auth/FormError";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// [BV] Chờ 60 giây mới cho bấm gửi lại; backend còn giới hạn 3 thư/email/giờ.
 const RESEND_SECONDS = 60;
 
 function friendly(err: unknown): string {

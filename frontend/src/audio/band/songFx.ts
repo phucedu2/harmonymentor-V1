@@ -1,3 +1,6 @@
+// [BV] File này: hiệu ứng chuyển đoạn dựng bằng code: cymbal ngược và riser (tiếng ồn quét lên).
+// [BV] Ai gọi: player.ts ở chế độ Bài hát.
+// [BV] Vào → ra: thời điểm chuyển đoạn → âm thanh FX đi vào kênh Trống.
 // FX chuyển đoạn (chế độ Bài hát, QĐ 6A): dựng trong code, không thêm mẫu âm thanh mới.
 // - Cymbal ngược: lấy chính mẫu crash CC0 đang dùng (Big Rusty Drums), đảo ngược buffer → tiếng "hút" vào phách 1.
 // - Riser: tiếng ồn trắng qua bộ lọc dải quét từ 300 Hz lên 7 kHz, to dần, cắt gọn đúng ranh giới đoạn.

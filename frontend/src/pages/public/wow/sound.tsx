@@ -1,3 +1,7 @@
+// [BV] File này: bật/tắt âm thanh trang chủ; Tone.js (~235 kB) chỉ tải khi người dùng bấm bật.
+// [BV] Ai gọi: HomePage (nút loa), các cảnh dùng useSound().play.
+// [BV] Vào → ra: bấm nút → tải Tone.js, mở AudioContext, phát hợp âm C; nhớ lựa chọn trong localStorage.
+// [BV] Thầy hỏi "sao không tự phát nhạc khi mở trang?" → trình duyệt chặn autoplay; phải có cú bấm của người dùng.
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 // Tone.js nặng (~235 kB) nên chỉ tải khi người dùng bật âm thanh, để trang chủ mở nhanh.
 const loadEngine = () => import("../../../audio/AudioEngine").then((m) => m.audioEngine);

@@ -1,3 +1,5 @@
+# [BV] File này: danh sách từ đặc trưng nhạc lý (Việt + Anh) và mẫu ký hiệu hợp âm/vòng hợp âm để đếm "độ nhạc lý" của đoạn chữ.
+# [BV] Ai gọi: scorer.lexicon_score.
 """Từ vựng nhạc lý và hòa âm (Việt + Anh, không dấu, chữ thường) cho điểm liên quan v1.
 
 Chọn từ ĐẶC TRƯNG của nhạc lý. Cố ý bỏ các từ chung như "nhạc", "bài hát", "nốt" riêng lẻ, "note", "key": chúng xuất hiện cả

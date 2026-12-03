@@ -1,3 +1,7 @@
+# [BV] File này: trích chữ từ PDF, DOCX, ảnh (OCR), MusicXML, MIDI, chữ dán; chia thành từng trang.
+# [BV] Ai gọi: gate.evaluate_file.
+# [BV] Vào → ra: dữ liệu file → danh sách trang chữ; chỉ ĐỌC, không bao giờ chạy nội dung file.
+# [BV] Thầy hỏi "PDF ảnh quét thì sao?" → trang không có chữ thì OCR bằng tesseract (ocr.py), có gói tiếng Việt.
 """Trích chữ từ từng loại tệp. Không bao giờ chạy nội dung tệp: PDF/DOCX chỉ đọc chữ, XML bị chặn DOCTYPE/ENTITY."""
 
 from __future__ import annotations
@@ -101,6 +105,7 @@ def _docx(data: bytes) -> Extracted:
 
 # --- MusicXML ------------------------------------------------------------------------------------------
 
+# [BV] Chặn DOCTYPE/ENTITY trong XML để tránh tấn công XXE (file XML đọc trộm file hệ thống).
 def _parse_xml(data: bytes) -> ET.Element:
     # ENTITY là đường tấn công "billion laughs"/XXE; MusicXML thật không cần.
     if b"<!entity" in data.lower():

@@ -1,3 +1,6 @@
+// [BV] File này: kiểu dữ liệu TypeScript của bản phối backend trả về (nốt, trống, đoạn, automation).
+// [BV] Ai gọi: player, humanize, mixer, CompositionLabPage.
+// [BV] Vào → ra: chỉ là khai báo kiểu, giúp TypeScript bắt lỗi sai trường lúc build.
 // Kiểu dữ liệu bản phối do backend trả về (POST /composition/arrangement, ADR-012 đề xuất).
 // Cao độ (midi) do Music Engine dựng ở backend; frontend chỉ lệch phách người (humanize), phát và trộn.
 

@@ -1,3 +1,7 @@
+// [BV] File này: trang chủ công khai (/): Hero, khuông nhạc cuộn, vòng hợp âm, bấm thử hợp âm, lộ trình, đầu ra, tính năng, chương trình.
+// [BV] Ai gọi: App.tsx route "/" (tải ngay, không lazy để mở nhanh).
+// [BV] Vào → ra: GET /lessons (công khai) + /engine chord → giao diện; chữ nằm ở home/copy.ts, hoạt ảnh ở wow/.
+// [BV] Thầy hỏi "số bài, số câu trên trang chủ có viết tay không?" → không: tính từ API /lessons (home/curriculum.ts).
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -23,6 +27,7 @@ const DEMO_CHORDS = ["C", "Am", "G7", "Ebm7b5"];
 
 function ChordDemo() {
   const [symbol, setSymbol] = useState(DEMO_CHORDS[0]);
+  // [BV] Bấm hợp âm → hỏi Music Engine các nốt (Ebm7b5 → Eb Gb Bbb Db), không viết sẵn ở frontend.
   const chord = useQuery({ queryKey: ["chord-inspect", symbol], queryFn: () => api.inspectChord(symbol), staleTime: Infinity });
   const { play } = useSound();
   // Nghe hợp âm vừa chọn (chỉ khi người dùng đã bật âm thanh); nốt lấy từ Music Engine.
@@ -71,6 +76,7 @@ function HomeContent() {
   const { status } = useAuth();
   const { hash } = useLocation();
   const reduce = useReducedMotion();
+  // [BV] Người dùng bật "giảm chuyển động" ở hệ điều hành thì tắt cuộn mượt và hoạt ảnh.
   const scrollTo = useSmoothScroll(!reduce);
   const root = useRef<HTMLDivElement>(null);
   useReveal(root, []);
