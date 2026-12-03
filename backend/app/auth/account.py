@@ -1,3 +1,7 @@
+# [BV] File này: quên mật khẩu, đặt lại, đổi mật khẩu, xác minh email: tạo token một lần, gửi thư, kiểm token.
+# [BV] Ai gọi: router.py (/auth/forgot-password, /auth/reset-password, /auth/change-password, /auth/verify-email).
+# [BV] Vào → ra: email/token/mật khẩu mới → thư cần gửi hoặc User đã cập nhật; token sai/hết hạn → 400.
+# [BV] Thầy hỏi "liên kết quên mật khẩu an toàn chưa?" → token ngẫu nhiên 256 bit, CSDL chỉ lưu SHA-256, hạn 30 phút, dùng 1 lần.
 """Quên mật khẩu, đặt lại, đổi mật khẩu, xác minh email (ADR-040, OWASP Forgot Password Cheat Sheet).
 
 Nguyên tắc chung:
@@ -38,6 +42,7 @@ VERIFY_PATH = "/xac-minh-email"
 
 def _link(path: str, token: str) -> str:
     # 2A: token sau dấu # không bao giờ được trình duyệt gửi lên máy chủ, nên không lọt vào log nginx/Vite hay Referer.
+    # [BV] Liên kết dạng .../dat-lai-mat-khau#token=...: phần sau # không gửi lên server nên không lọt vào log.
     return f"{settings.frontend_base_url.rstrip('/')}{path}#token={token}"
 
 
@@ -72,6 +77,7 @@ def process_forgot_password(email: str, ip: str) -> None:
                    .where(PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None))
                    .values(used_at=now))
         token = new_one_time_token()
+        # [BV] Lưu token đặt lại: chỉ lưu băm, hạn PASSWORD_RESET_MINUTES = 30 phút. Liên kết cũ chưa dùng bị vô hiệu ở trên.
         db.add(PasswordResetToken(id=str(uuid.uuid4()), user_id=user.id, token_hash=hash_refresh_token(token),
                                   created_at=now, expires_at=now + timedelta(minutes=settings.password_reset_minutes),
                                   requested_ip=ip[:64]))
@@ -107,6 +113,7 @@ def reset_password(db: Session, token: str, new_password: str, ip: str) -> User:
     # Kiểm tra mật khẩu TRƯỚC khi đốt token, để gõ mật khẩu yếu không làm hỏng liên kết.
     _check_new_password(user, new_password, field="new_password")
     now = utcnow()
+    # [BV] "Dùng 1 lần": UPDATE ... WHERE used_at IS NULL; bấm liên kết lần 2 thì không còn dòng nào khớp → báo hết hạn.
     used = db.execute(
         update(PasswordResetToken)
         .where(PasswordResetToken.id == row.id, PasswordResetToken.used_at.is_(None))
@@ -117,6 +124,7 @@ def reset_password(db: Session, token: str, new_password: str, ip: str) -> User:
         db.rollback()
         raise reset_invalid()
     _apply_new_password(db, user, new_password, now)
+    # [BV] Đặt lại mật khẩu xong: thu hồi mọi phiên (đăng xuất mọi nơi) và mở khóa đăng nhập của email này.
     revoke_all_refresh_tokens(db, user.id)
     if user.email_verified_at is None:  # 11A: mở được thư tức là sở hữu email
         user.email_verified_at = now
@@ -177,6 +185,7 @@ def create_verification(db: Session, user: User, ip: str):
                .values(used_at=now))
     token = new_one_time_token()
     db.add(EmailVerificationToken(id=str(uuid.uuid4()), user_id=user.id, token_hash=hash_refresh_token(token),
+                                  # [BV] Token xác minh email: cùng cách làm, hạn 24 giờ. Chưa xác minh vẫn học được, giao diện chỉ hiện banner nhắc.
                                   created_at=now, expires_at=now + timedelta(hours=settings.email_verify_hours),
                                   requested_ip=ip[:64]))
     db.commit()

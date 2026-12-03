@@ -1,3 +1,7 @@
+# [BV] File này: "bộ công cụ bảo mật": băm mật khẩu bcrypt, tạo/kiểm JWT, tạo token ngẫu nhiên, luật mật khẩu mạnh.
+# [BV] Ai gọi: service.py, account.py, deps.py, seed_admin.py. Không có API riêng.
+# [BV] Vào → ra: mật khẩu → chuỗi băm; user_id + role → JWT; token gốc → SHA-256 để lưu CSDL.
+# [BV] Thầy hỏi "mật khẩu lưu thế nào?" → không lưu mật khẩu gốc, chỉ lưu chuỗi băm bcrypt có salt riêng mỗi người.
 """Băm mật khẩu, access token JWT và refresh token ngẫu nhiên."""
 
 from __future__ import annotations
@@ -19,6 +23,7 @@ log = logging.getLogger(__name__)
 JWT_ALGORITHM = "HS256"
 
 
+# [BV] JWT_SECRET là khóa ký JWT, đọc từ .env. Chạy production mà thiếu khóa thì app từ chối khởi động.
 def _resolve_secret() -> str:
     if settings.jwt_secret:
         return settings.jwt_secret
@@ -49,6 +54,8 @@ COMMON_PASSWORDS = _load_common_passwords()
 PRODUCT_WORDS = ("harmonymentor",)
 
 
+# [BV] Luật mật khẩu: ≥ 8 ký tự, có chữ và số, ≤ 72 byte, không nằm trong 1.000 mật khẩu phổ biến,
+# [BV] không chứa "harmonymentor" hay phần trước @ của email.
 def password_problem(password: str, email: str | None = None) -> str | None:
     """Trả câu lỗi đầu tiên (tiếng Việt) hoặc None. `email` để chặn mật khẩu chứa phần trước @ (4A)."""
     if len(password) < 8:
@@ -70,6 +77,8 @@ def password_problem(password: str, email: str | None = None) -> str | None:
     return None
 
 
+# [BV] bcrypt (hàm băm chậm có chủ đích): gensalt() tạo salt (chuỗi ngẫu nhiên) mới mỗi lần,
+# [BV] nên 2 người cùng mật khẩu vẫn ra 2 chuỗi băm khác nhau; dò bằng bảng tra sẵn không được.
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("ascii")
 
@@ -85,6 +94,7 @@ def verify_password(password: str, hashed: str | None) -> bool:
 
 # Băm sẵn một mật khẩu giả để khi email không tồn tại vẫn tốn thời gian như khi sai mật khẩu,
 # tránh dò email qua thời gian phản hồi.
+# [BV] Email không tồn tại vẫn chạy bcrypt với chuỗi giả → thời gian trả lời như sai mật khẩu, không dò được email.
 DUMMY_HASH = hash_password(secrets.token_urlsafe(16))
 
 
@@ -102,6 +112,8 @@ def password_stamp(changed_at: datetime | None) -> int:
     return int(aware.timestamp() * 1000)
 
 
+# [BV] JWT (vé đăng nhập có chữ ký HS256, hết hạn sau JWT_ACCESS_MINUTES = 30 phút).
+# [BV] Trong vé có sub (user_id), role, pwd (mốc đổi mật khẩu), exp (giờ hết hạn). Sửa vé là sai chữ ký.
 def create_access_token(user_id: str, role: str, now: datetime | None = None, pwd: int = 0) -> str:
     now = now or datetime.now(timezone.utc)
     payload = {
@@ -127,5 +139,6 @@ def new_refresh_token() -> str:
     return secrets.token_urlsafe(48)
 
 
+# [BV] CSDL chỉ lưu SHA-256 của refresh token/token email: lộ CSDL cũng không có token gốc để dùng.
 def hash_refresh_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()

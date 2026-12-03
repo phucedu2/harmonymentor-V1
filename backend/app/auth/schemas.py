@@ -1,3 +1,7 @@
+# [BV] File này: khuôn dữ liệu (Pydantic) cho request/response của API tài khoản.
+# [BV] Ai gọi: router.py khai báo body: LoginIn, RegisterIn...; FastAPI tự kiểm, sai kiểu/thiếu trường thì trả 422.
+# [BV] Vào → ra: JSON thô → đối tượng Python đã kiểm; đối tượng → JSON trả về (UserOut không có mật khẩu).
+# [BV] Thầy hỏi "sao giới hạn độ dài?" → chặn gửi chuỗi cực dài làm nặng máy (bcrypt, CSDL).
 from __future__ import annotations
 
 from datetime import datetime
@@ -24,6 +28,7 @@ class LoginIn(BaseModel):
     remember: bool = True
 
 
+# [BV] Dữ liệu user trả về frontend: KHÔNG có hashed_password. role quyết định có hiện menu Admin không.
 class UserOut(BaseModel):
     id: str
     email: str | None

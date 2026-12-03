@@ -1,3 +1,7 @@
+# [BV] File này: "cửa vào" của mọi API tài khoản: đăng ký, đăng nhập, refresh, đăng xuất, hồ sơ, quên/đổi mật khẩu, xác minh email.
+# [BV] Ai gọi: frontend/src/auth/authApi.ts (trang Đăng nhập, Đăng ký, Quên mật khẩu, Hồ sơ) qua /api/v1/auth/* và /api/v1/me.
+# [BV] Vào → ra: nhận JSON (email, mật khẩu, token...), trả access token + thông tin user; refresh token đi riêng trong cookie hm_refresh.
+# [BV] Thầy hỏi "logic nằm ở đâu?" → router chỉ nhận/trả và giới hạn tần suất; nghiệp vụ nằm ở service.py và account.py.
 """Endpoint xác thực và hồ sơ theo ADR-004 (FR-AUTH-01..07, 10) và ADR-040 (quên/đổi mật khẩu, xác minh email)."""
 
 from __future__ import annotations
@@ -52,6 +56,7 @@ from .service import (
     utcnow,
 )
 
+# [BV] Refresh token (vé dài hạn để xin access token mới) nằm trong cookie tên hm_refresh.
 REFRESH_COOKIE = "hm_refresh"
 # Cookie chỉ gửi kèm các request /api/v1/auth/*, không đi theo mọi request API.
 REFRESH_COOKIE_PATH = "/api/v1/auth"
@@ -74,6 +79,8 @@ def _clear_cookie(response: Response) -> None:
 def _session_response(response: Response, user: User, refresh_token: str, remember: bool = True) -> AuthOut:
     # A8: không ghi nhớ thì cookie phiên (không max_age), trình duyệt xóa khi đóng.
     max_age = settings.remember_refresh_days * 86400 if remember else None
+    # [BV] httponly=True: JavaScript không đọc được cookie → bị chèn mã độc (XSS) cũng không lấy được refresh token.
+    # [BV] samesite="lax": trang web khác không gửi kèm cookie khi POST tới mình (chống CSRF cơ bản).
     response.set_cookie(
         REFRESH_COOKIE, refresh_token, max_age=max_age, path=REFRESH_COOKIE_PATH,
         httponly=True, samesite="lax", secure=settings.cookie_secure,
@@ -87,6 +94,7 @@ def _ip(request: Request) -> str:
     return client_ip(request, settings.trust_proxy)
 
 
+# [BV] Rate limit (giới hạn tần suất): vượt số lượt trong 1 giờ thì trả 429 kèm Retry-After (số giây phải chờ).
 def _limit(key: str, limit: int, window: int = HOUR) -> None:
     wait = rate_limits.hit(key, limit, window)
     if wait:
@@ -105,18 +113,22 @@ def register(body: RegisterIn, request: Request, response: Response, background:
     ip = _ip(request)
     _limit(f"register:ip:{ip}", REGISTER_PER_IP)
     user, created = register_user(db, body.email, body.password, body.display_name)
+    # [BV] Email đã có tài khoản: KHÔNG báo "email đã tồn tại" (kẻ xấu sẽ dò được email nào có tài khoản).
+    # [BV] Trả 202 "kiểm tra hộp thư" giống hệt, và gửi thư báo cho chủ thật của email.
     if not created:
         # 1A: không nói "email đã có tài khoản"; chủ email nhận thư báo (nếu tài khoản còn nhận được thư).
         if account._can_receive_mail(user):
             background.add_task(deliver, account.account_exists_notice(user))
         return JSONResponse(status_code=202, headers={"Cache-Control": "no-store"}, content=RegisterPendingOut(
             message="Hãy kiểm tra hộp thư của bạn để tiếp tục.").model_dump())
+    # [BV] Gửi thư xác minh chạy nền (BackgroundTasks): trả lời người dùng trước, gửi mail sau, không bắt chờ SMTP.
     background.add_task(deliver, account.create_verification(db, user, ip))
     return _session_response(response, user, issue_refresh_token(db, user))
 
 
 @router.post("/auth/login", response_model=AuthOut)
 def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    # [BV] Đăng nhập: authenticate() kiểm khóa 5 lần sai + bcrypt; đúng thì cấp refresh token mới và access token.
     user = authenticate(db, body.email, body.password, _ip(request))
     return _session_response(response, user, issue_refresh_token(db, user, body.remember), body.remember)
 
@@ -124,6 +136,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
 @router.post("/auth/refresh", response_model=AuthOut)
 def refresh(response: Response, hm_refresh: str | None = Cookie(default=None), db: Session = Depends(get_db)):
     try:
+        # [BV] Refresh xoay vòng: token cũ bị thu hồi ngay, trả token mới. Ai lấy cắp token cũ cũng không dùng lại được.
         user, new_token, remember = rotate_refresh_token(db, hm_refresh)
     except AppError as exc:
         # Token hỏng/hết hạn: xóa cookie để trình duyệt không gửi lại mãi.
@@ -135,6 +148,7 @@ def refresh(response: Response, hm_refresh: str | None = Cookie(default=None), d
 
 @router.post("/auth/logout", status_code=204)
 def logout(hm_refresh: str | None = Cookie(default=None), db: Session = Depends(get_db)):
+    # [BV] Đăng xuất = đánh dấu refresh token đã thu hồi trong CSDL + xóa cookie. Access token tự hết hạn sau 30 phút.
     revoke_refresh_token(db, hm_refresh)
     response = Response(status_code=204)
     _clear_cookie(response)
@@ -142,6 +156,7 @@ def logout(hm_refresh: str | None = Cookie(default=None), db: Session = Depends(
 
 
 @router.get("/me", response_model=UserOut)
+# [BV] Depends(get_current_user): chưa đăng nhập thì 401; user_id luôn lấy từ token, không bao giờ tin client gửi lên.
 def read_me(user: User = Depends(get_current_user)):
     return user_out(user)
 
@@ -172,6 +187,8 @@ def forgot_password(body: EmailIn, request: Request, background: BackgroundTasks
     email = normalize_email(body.email)
     _limit(f"forgot:ip:{ip}", FORGOT_PER_IP)
     _limit(f"forgot:email:{email}", FORGOT_PER_EMAIL)
+    # [BV] Quên mật khẩu: luôn trả 202 cùng một câu; việc tra email + gửi thư chạy nền sau khi đã trả lời.
+    # [BV] Giới hạn 10 lần/IP/giờ và 3 lần/email/giờ (rate_limit.py).
     background.add_task(account.process_forgot_password, email, ip)
     return MessageOut(message=CHECK_EMAIL_MESSAGE)
 
@@ -206,6 +223,7 @@ def change_password(body: ChangePasswordIn, request: Request, response: Response
     if hm_refresh:
         current = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(hm_refresh),
                                                        RefreshToken.revoked_at.is_(None), RefreshToken.user_id == user.id))
+    # [BV] Đổi mật khẩu: tích "đăng xuất nơi khác" thì thu hồi mọi phiên; thiết bị đang dùng được cấp phiên mới ở dòng cuối.
     if body.sign_out_others:
         revoke_all_refresh_tokens(db, user.id)
     elif current is not None:

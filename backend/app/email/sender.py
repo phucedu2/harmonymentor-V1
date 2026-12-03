@@ -1,3 +1,7 @@
+# [BV] File này: gửi email thật: SmtpSender (Mailpit khi chạy Docker, Gmail SMTP khi cấu hình) hoặc ConsoleSender khi test.
+# [BV] Ai gọi: router.py và account.py qua deliver(), luôn chạy nền bằng BackgroundTasks.
+# [BV] Vào → ra: OutgoingEmail (người nhận, tiêu đề, HTML, chữ thuần, logo) → thư gửi đi; không trả gì.
+# [BV] Thầy hỏi "gửi mail lỗi thì sao?" → chỉ ghi log (email đã che), người dùng không bị lỗi vì request đã trả xong.
 """Giao diện EmailSender và hai bản cài đặt (A9).
 
 - ConsoleSender: giữ thư trong bộ nhớ (test đọc lại được) và chỉ ghi log người nhận đã che + tiêu đề.
@@ -36,6 +40,7 @@ class EmailSender(Protocol):
     def send(self, email: OutgoingEmail) -> None: ...
 
 
+# [BV] Che email (p***@gmail.com) khi ghi log và hiện trên trang đặt lại mật khẩu.
 def mask_email(email: str) -> str:
     """p***@gmail.com: đủ để người dùng nhận ra, không lộ trọn địa chỉ trên màn hình hay trong log."""
     local, _, domain = email.partition("@")
@@ -84,6 +89,7 @@ class SmtpSender:
         msg = build_message(email, cfg.email_from)
         with smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=cfg.smtp_timeout_seconds) as smtp:
             if self._use_starttls():
+                # [BV] Gmail cổng 587 cần STARTTLS (mã hóa đường truyền) + đăng nhập bằng "mật khẩu ứng dụng" đặt trong .env.
                 smtp.starttls(context=ssl.create_default_context())
             if cfg.smtp_user:
                 smtp.login(cfg.smtp_user, cfg.smtp_password)
