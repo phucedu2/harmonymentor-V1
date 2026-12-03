@@ -1,3 +1,6 @@
+# [BV] File này: chấm điểm 0..1 "đoạn chữ này có phải nhạc lý không": từ vựng nhạc lý + độ gần nghĩa (embedding) với câu neo.
+# [BV] Ai gọi: gate.evaluate.
+# [BV] Vào → ra: đoạn chữ → điểm số; gate dùng điểm này để nhận/từ chối.
 """Chấm điểm "liên quan nhạc lý/hòa âm" 0..1 cho một đoạn chữ.
 
 Giao diện `RelevanceScorer` để G6 thay bộ chấm bằng mô hình tự huấn luyện qua RELEVANCE_SCORER (không đổi cổng).

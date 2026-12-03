@@ -1,3 +1,4 @@
+# [BV] File này: lỗi của cổng nhạc lý (mã cố định + câu tiếng Việt) để giao diện hiện cho Admin.
 class RelevanceError(Exception):
     """Lỗi người dùng đọc được: code ổn định (cho test/giao diện), message tiếng Việt."""
 

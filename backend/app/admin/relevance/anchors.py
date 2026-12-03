@@ -1,3 +1,5 @@
+# [BV] File này: các câu neo nhạc lý mẫu; đoạn chữ càng gần nghĩa với các câu này thì điểm nhạc lý càng cao.
+# [BV] Ai gọi: scorer.HybridScorer.
 """Câu neo nhạc lý (Việt + Anh) để đo độ gần về nghĩa của một đoạn văn với "nhạc lý và hòa âm".
 
 Chỉ là bản đầu (T1). G6 thay bằng bộ phân loại huấn luyện trên corpus; neo vẫn dùng làm baseline so sánh."""

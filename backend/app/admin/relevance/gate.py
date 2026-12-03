@@ -1,3 +1,7 @@
+# [BV] File này: quyết định cuối của cổng nhạc lý: điểm < 0,35 từ chối, 0,35–0,60 chờ Admin duyệt, ≥ 0,60 nhận.
+# [BV] Ai gọi: ai_service._gate (tải file hoặc dán chữ).
+# [BV] Vào → ra: chữ đã trích → GateResult (trạng thái, điểm, lý do tiếng Việt).
+# [BV] Thầy hỏi "tải tài liệu đại số lên thì sao?" → điểm nhạc lý thấp → từ chối hoặc vào hàng chờ duyệt, không tới Gemini.
 """Cổng nhạc lý: tệp/chữ -> quyết định nhận / chờ duyệt / từ chối, kèm lý do tiếng Việt."""
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ class GateResult:
     detail: dict[str, Any] = field(default_factory=dict)
 
 
+# [BV] Hai ngưỡng RELEVANCE_LOW = 0,35 và RELEVANCE_HIGH = 0,60 (core/ai_config.py, đổi được trong .env).
 def decide(score: float, cfg: RelevanceConfig) -> str:
     if score < cfg.low:
         return REJECTED

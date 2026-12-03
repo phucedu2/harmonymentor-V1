@@ -1,3 +1,7 @@
+# [BV] File này: nạp bài AI/bài Admin đang HIỆN vào kho kiến thức của AI Tutor (chia đoạn 80–100 từ → nhúng vector → Qdrant).
+# [BV] Ai gọi: content_service.set_hidden (bấm hiện/ẩn bài) và phần AI Tutor khi tìm đoạn liên quan.
+# [BV] Vào → ra: mã bài → nạp lại các đoạn vào Qdrant (hiện) hoặc gỡ ra (ẩn).
+# [BV] Thầy hỏi "học sinh hỏi Tutor về bài AI mới có biết không?" → có, sau khi bài được hiện; không bật Qdrant thì dùng đường dự phòng e5 + BM25.
 """Nạp bài AI đã xuất bản vào kho kiến thức của AI Tutor (ADR-033 mục N5, Phúc chọn 1A và 6A ngày 22/11/2026).
 
 Vì sao: trước đợt 3, kho của Tutor chỉ đọc bài tĩnh trong code (curriculum_specs), nên học sinh hỏi về bài AI vừa học thì

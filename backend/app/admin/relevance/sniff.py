@@ -1,3 +1,6 @@
+# [BV] File này: nhận dạng loại file bằng byte đầu file, không tin đuôi tên (đuôi .pdf có thể là file .exe).
+# [BV] Ai gọi: extract.extract() ← gate.evaluate_file ← ai_service._gate.
+# [BV] Vào → ra: tên file + dữ liệu → loại (pdf, docx, image, text, musicxml, midi) hoặc lỗi "không hỗ trợ".
 """Nhận dạng loại tệp bằng byte thật, không tin đuôi tên tệp (đuôi .pdf có thể là tệp .exe)."""
 
 from __future__ import annotations

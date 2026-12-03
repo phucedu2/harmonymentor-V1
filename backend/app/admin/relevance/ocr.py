@@ -1,3 +1,6 @@
+# [BV] File này: OCR (nhận chữ từ ảnh) cho PDF scan và file ảnh, dùng tesseract (Docker đã cài sẵn gói tiếng Việt).
+# [BV] Ai gọi: extract.py khi trang không có chữ.
+# [BV] Vào → ra: byte ảnh / trang PDF → chữ.
 """OCR dự phòng cho PDF ảnh quét và tệp ảnh (T1). Cần chương trình tesseract kèm gói tiếng Việt (Dockerfile đã cài)."""
 
 from __future__ import annotations
