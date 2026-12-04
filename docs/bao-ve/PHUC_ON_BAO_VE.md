@@ -158,9 +158,9 @@ flowchart LR
 ```mermaid
 flowchart LR
   A[Tải tài liệu] --> B[Cổng chủ đề: đúng nhạc lý?]
-  B -->|< 0,35| X[Từ chối]
-  B -->|0,35–0,60| P[Chờ Admin xem]
-  B -->|≥ 0,60| C[Chia chương ≤15 trang]
+  B -->|< 0,38| X[Từ chối]
+  B -->|0,38–0,62| P[Chờ Admin xem]
+  B -->|≥ 0,62| C[Chia chương ≤15 trang]
   P --> C
   C --> D[Gemini soạn JSON]
   D --> E[Engine chọn đáp án,<br/>viết lời giải]
@@ -171,7 +171,7 @@ flowchart LR
 
 1. Kiểm file thật bằng byte đầu (không tin đuôi file), tối đa 10 MB; đọc PDF, DOCX, ảnh (OCR), MusicXML (chặn DOCTYPE), MIDI.
 2. Lọc các dòng kiểu "bỏ qua hướng dẫn trước đó" (chống prompt injection) trước khi gửi cho AI.
-3. Chấm độ liên quan: < 0,35 từ chối, 0,35–0,60 chờ người xem, ≥ 0,60 nhận (`gate.py:32 decide`).
+3. Chấm độ liên quan: < 0,38 từ chối, 0,38–0,62 chờ người xem, ≥ 0,62 nhận (`gate.py decide`). Tài liệu dài: xem nhanh 3 trang đầu trước. Hai con số lấy từ số đo, xem mục 8.
 4. Gọi Gemini với JSON schema (`ai_service.py:239 call_json`); JSON hỏng thì thử lại 1 lần; bị cắt do hết token thì nhân đôi trần token (tối đa 32768).
 5. Với câu kiểm được bằng nhạc lý, **Engine tự chọn đáp án**, phải có đúng 1 đáp án đúng; AI sai thì gắn ghi chú và bắt người duyệt (`ai_questions.py:299`).
 6. Engine viết lời giải; cờ "chép nguyên văn" bật khi trùng 12 từ liên tiếp với tài liệu (`ai_review.py:33`).
@@ -284,7 +284,7 @@ Trước khi thêm "A cần B", đi theo đồ thị (DFS) xem từ B có quay v
 Với câu kiểm được, Music Engine tự tính đáp án, không tin AI; phải có đúng 1 đáp án đúng; AI chọn khác Engine thì gắn ghi chú và bắt người duyệt. Mở `admin/ai_questions.py:299 normalize_question`.
 
 **D2 ★ Tải tài liệu không liên quan (ví dụ sách nấu ăn) thì sao?**
-Cổng chủ đề chấm điểm: dưới 0,35 từ chối, 0,35–0,60 chờ Admin xem, từ 0,60 nhận. Không tốn lượt gọi AI cho tài liệu lạc đề. Mở `admin/relevance/gate.py:32 decide`.
+Cổng chủ đề chấm điểm: dưới 0,38 từ chối, 0,38–0,62 chờ Admin xem, từ 0,62 nhận. Không tốn lượt gọi AI cho tài liệu lạc đề. Mở `admin/relevance/gate.py decide`; lý do hai con số ở mục 8.
 
 **D3 Chống prompt injection trong tài liệu thế nào?**
 Bỏ các dòng kiểu "bỏ qua hướng dẫn trước" trước khi gửi, và đầu ra bắt buộc theo JSON schema nên AI không tự làm việc khác. Mở `admin/relevance/clean.py`.
@@ -423,3 +423,43 @@ Ví dụ cụ thể để kể (chọn 2–3):
 - **Rà soát:** em đọc từng PR trước khi gộp; tài liệu ôn này và các ghi chú `[BV]` trong code là để em giải thích được từng file.
 
 Nếu thầy hỏi tiếp "vậy em hiểu được bao nhiêu?": mời thầy chỉ một file, em mở ghi chú `[BV]` đầu file và giải thích "file này làm gì, ai gọi, vào ra là gì", rồi làm một trong các sửa nhanh ở mục 6.
+
+## 8. Góp ý thầy 04/12/2026: câu trả lời đã chuẩn bị
+
+Chi tiết và số đo: `docs/decisions/ADR-047-cong-nhac-ly-nguong-do-duoc.md`, `docs/giai-doan/gop-y-thay-0412/BAO_CAO.md`.
+
+**★ "Tài liệu toán sao được 60 điểm nhạc lý?"** Trước đây: (1) ký hiệu "A7", "Am" trong toán bị đếm như hợp âm; (2) từ
+"interval", "progression", "minor" của toán bị đếm như từ nhạc lý; (3) phần nhúng e5 được cộng 50% kể cả đoạn không có từ nhạc
+lý nào. Bây giờ: chia từ **mạnh** (hợp âm, nửa cung, chord, semitone...) và từ **yếu** (interval, minor, cao độ...). Từ yếu và
+ký hiệu chỉ được tính khi đoạn có ít nhất 1 từ mạnh; không có từ mạnh thì bỏ phần nhúng. Đo lại: bài toán ma trận có Am/A7 từ
+0,669 (tự nhận) xuống 0. Mở `admin/relevance/lexicon.py: count_hits`.
+
+**★ "Vì sao 0,38 và 0,62? Đừng nói cảm giác."** Em dựng 68 tài liệu có nhãn trước khi chạy: 31 nhạc lý, 30 lạc đề cố ý làm
+khó, 7 ranh giới. Chạy script `python -m app.eval.hieu_chinh_cong`. Lạc đề cao nhất 0,00, nhạc lý thấp nhất 0,753, không phải
+nhạc lý cao nhất 0,492 (vật lý âm thanh). Ngưỡng từ chối = điểm giữa 0,00 và 0,753 = **0,38**; ngưỡng tự nhận = điểm giữa 0,492
+và 0,753 = **0,62**. Lấy điểm giữa vì cách đều hai nhóm, tài liệu mới lệch một chút vẫn chưa bị xếp sai (lề lớn nhất, giống
+SVM). Kết quả: 0 nhạc lý bị từ chối, 0 lạc đề bị nhận. Kiểm lại bằng bỏ-một-ra: sai 1/68 (tài liệu vật lý âm thanh), nên đó là
+chỗ yếu. Test bắt buộc con số trong code trùng con số script đo. Câu phải nói thêm: bộ đo do nhóm tự viết, chưa chứng minh
+chất lượng với tài liệu thật.
+
+**"Vì sao không dùng 50 cho tệp và 35 cho chữ dán?"** Hôm demo em nói nhầm. Tệp và chữ dán đi chung một cổng, chung một bộ
+ngưỡng; tách hai bộ thì phải có hai bộ dữ liệu đo riêng mới có lý do.
+
+**★ "Sao không đọc 3 trang đầu?"** Đã thêm. Tài liệu hơn 3 trang nội dung: bỏ bìa, lời cảm ơn, giới thiệu tác giả; giữ mục
+lục và lời nói đầu; chấm 3 trang đầu trước. Dưới 0,38 thì từ chối cả tệp, không chấm tiếp. Cổng chạy trên máy chủ nên không tốn
+lượt Gemini; bước này giúp nhanh hơn và không nhận một cuốn sách nấu ăn chỉ có phụ lục hợp âm ở cuối. Mở `gate.py: _quick_look`.
+
+**★ "Overlap để làm gì?"** Cắt tài liệu dài thành đoạn để nạp Qdrant thì đoạn sau lặp lại vài câu cuối của đoạn trước. Ví dụ
+không chồng lấn, đoạn cuối chỉ còn "Cách đi này gọi là giải quyết át về chủ": máy tìm được đoạn đó nhưng không biết "cách đi
+này" là gì. Có chồng lấn, đoạn đó mang theo câu "B và F là nốt dẫn hướng của G7". Code: đoạn 320 token, chồng 48 token (~15%),
+lặp nguyên câu, không quá nửa đoạn (`rag/chunker.py: chunk_text`). 48 theo thông lệ 10–20%, chưa đo; cách đo là so HitRate@5
+với overlap 0/24/48/96. Đoạn bài học 80–100 từ thì không chồng lấn vì mỗi khối đã là một ý.
+
+**"Thẻ chưa nhớ thì học bổ sung ở đâu?"** Hết lượt thẻ, trang hiện từng thẻ chưa nhớ kèm đáp án và nút "Xem lại kiến thức" mở
+đúng đoạn giảng trong bài. Máy chọn đoạn bằng từ chung có trọng số (từ hiếm như "Cmaj7" nặng hơn từ có ở mọi đoạn), không gọi
+AI, chạy lại ra cùng kết quả. Mở `services/learning_service.py: card_block`.
+
+**"Chuyển chatbot sang mô hình cục bộ thế nào?"** Admin › AI soạn bài có hai công tắc: Gemini và Mô hình cục bộ. Bật cái này
+thì cái kia tắt; tắt cả hai thì Tutor trả lời bằng câu soạn sẵn và Music Engine. Mô hình cục bộ là phần của anh Thắng; máy chủ
+chưa có thì công tắc bị khóa và ghi rõ lý do, không giả vờ chạy. Mở `core/tutor_engine.py`.
+
