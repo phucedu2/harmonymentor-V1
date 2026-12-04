@@ -307,7 +307,7 @@ def document_text(doc: SourceDocument, page_numbers: list[int], limit: int) -> t
 
 def generate_draft(db: Session, admin: User, provider: LLMProvider | None, doc_id: str, page_from: int, page_to: int,
                    topic: str | None) -> AiLessonDraft:
-    # [BV] AI_ENABLED=false hoặc công tắc tắt → provider = None → trả 503 AI_DISABLED; Admin vẫn soạn tay được.
+    # [BV] AI_ENABLED=false hoặc thiếu khóa (ADR-048) → provider = None → trả 503 AI_DISABLED; Admin vẫn soạn tay được.
     if provider is None:
         raise AdminContentError("AI_DISABLED", "Tính năng AI đang tắt (AI_ENABLED=false hoặc chưa có khóa).", 503)
     doc = _doc(db, doc_id)

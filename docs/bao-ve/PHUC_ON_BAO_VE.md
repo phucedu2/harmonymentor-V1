@@ -55,7 +55,7 @@ Quy ước: API đều có tiền tố `/api/v1`. "BE" là backend (Python, thư
 | AI soạn bài: tải tài liệu | AiDraftTab.tsx | POST `/admin/ai/documents` | ai_service.py:78 `_gate` → relevance/gate.py:32 `decide` |
 | AI soạn bài: tạo bản nháp | AiDraftTab.tsx | POST `/admin/ai/documents/{id}/draft` | ai_job.py:477 `run_job` → :334 `run_part` |
 | AI soạn bài: xuất bản | AiDraftTab.tsx | POST `/admin/ai/drafts/{id}/publish` | ai_service.py:717 `publish_draft` |
-| Công tắc AI | AdminHomePage | PUT `/admin/ai/switch` | core/ai_switch.py:23 `switch_on` |
+| Bật/tắt AI | (không có trên web, ADR-048) | GET `/admin/ai/status` | `.env` `AI_ENABLED` + khóa → ai/tutor/llm.py `get_provider` |
 | Harmony Lab: phối vòng lặp | `/app/composition` CompositionLabPage.tsx | POST `/composition/arrangement` | composition/arranger.py:297 `arrange` (Thắng) |
 | Harmony Lab: phối bài hát | SongTimeline.tsx, songForm.ts | POST `/composition/song` | composition/router.py:172 → song.py:628 `arrange_song` (Thắng) |
 | Phát nhạc | CompositionLabPage.tsx:209 `play` | (không gọi API) | FE audio/band/player.ts:183 `play`, mixer.ts, humanize.ts:116 |
@@ -296,7 +296,7 @@ Có ngân sách theo ngày (40% cho soạn bài), gọi cách nhau 4,5 giây; qu
 Chia theo chương, mỗi phần tối đa 15 trang, chạy nền trong một luồng; lỗi 2 lần liền thì tạm dừng, Admin bấm "Tiếp tục". Mở `admin/ai_job.py:49` và `:477 run_job`.
 
 **D6 Tắt AI thì app còn chạy không?**
-Còn. AI chỉ chạy khi cả `.env` bật và công tắc trong trang Admin bật; tắt thì API soạn bài trả 503 `AI_DISABLED`, phần học vẫn chạy. Mở `core/ai_switch.py:23`.
+Còn. AI chỉ chạy khi `.env` có `AI_ENABLED=true` và khóa Gemini (công tắc trên web đã bỏ ngày 04/12, ADR-048); tắt thì API soạn bài trả 503 `AI_DISABLED`, AI Tutor trả lời bằng dự phòng theo luật, phần học vẫn chạy. Mở `ai/tutor/llm.py` hàm `get_provider`.
 
 **D7 (góp ý thầy 02/12) Luồng PDF vào Qdrant thế nào?**
 PDF → tách chữ → chia đoạn 80–100 từ có chồng lấn → nhúng thành vector → lưu Qdrant; bài AI chỉ vào kho khi được hiện. Máy em đã kiểm: Qdrant có 83 điểm. Mở `admin/ai_index.py` và `docs/giai-doan/gop-y-thay-0212/LUONG_TAI_LIEU_QDRANT.md`.
