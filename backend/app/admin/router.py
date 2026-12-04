@@ -19,7 +19,6 @@ from ..db.models import AdminAuditLog, Attempt, LessonProgress, User
 from ..db.session import SessionLocal, get_db
 from ..ai.tutor.llm import LLMProvider, get_provider
 from ..core.ai_config import relevance_config
-from ..core import ai_switch
 from ..core.config import settings
 from ..db.models import SourceDocument
 from . import ai_job, ai_service, card_admin, content_import, content_service, example_blocks, lesson_admin, question_templates, skill_admin, stats_service
@@ -452,11 +451,9 @@ def audit_log(limit: int = Query(50, ge=1, le=200), db: Session = Depends(get_db
 _draft_provider_cache: dict[tuple, LLMProvider | None] = {}
 
 
-# [BV] Công tắc AI: tắt (ở web hoặc .env AI_ENABLED=false) → provider = None → các nút AI báo "AI đang tắt", phần còn lại vẫn chạy.
+# [BV] Tắt AI chỉ bằng .env (AI_ENABLED=false hoặc thiếu khóa) → provider = None → các nút AI báo "AI đang tắt", phần còn lại vẫn chạy.
 def draft_provider_dep() -> LLMProvider | None:
-    """Tách thành dependency để test thay bằng FakeProvider, không gọi mạng. Công tắc AI tắt (ADR-036) → None."""
-    if not ai_switch.switch_on():
-        return None
+    """Tách thành dependency để test thay bằng FakeProvider, không gọi mạng. .env tắt AI → None (ADR-048)."""
     key = (settings.ai_enabled, bool(settings.gemini_api_key), settings.gemini_model)
     if key not in _draft_provider_cache:
         _draft_provider_cache[key] = get_provider(dc_replace(settings, ai_timeout_seconds=max(settings.ai_timeout_seconds, 60.0)), authoring=True)
@@ -487,28 +484,8 @@ def ai_quality(db: Session = Depends(get_db)):
 
 @router.get("/ai/status")
 def ai_status(provider: LLMProvider | None = Depends(draft_provider_dep)):
-    # ADR-036: env_ready = .env có AI_ENABLED + khóa; switch_on = công tắc Quản trị viên. AI chạy khi cả hai cùng bật.
-    return {"enabled": provider is not None, "env_ready": bool(settings.ai_enabled and settings.gemini_api_key),
-            "switch_on": ai_switch.switch_on()}
-
-
-class AiSwitchIn(BaseModel):
-    on: bool
-
-
-@router.put("/ai/switch")
-def set_ai_switch(body: AiSwitchIn, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    """FR-ADM-AI-04 (Phúc 8A): bật/tắt mọi lệnh gọi Gemini. Chỉ lưu cờ; khóa API vẫn chỉ ở .env."""
-    from ..db.models import AppSetting
-    row = db.get(AppSetting, ai_switch.SETTING_KEY)
-    if row is None:
-        row = AppSetting(key=ai_switch.SETTING_KEY, value={})
-        db.add(row)
-    row.value, row.updated_by = {"on": body.on}, admin.id
-    content_service.audit(db, admin, "ai.switch.on" if body.on else "ai.switch.off", "setting", ai_switch.SETTING_KEY)
-    db.commit()
-    ai_switch.reset_cache()
-    return {"switch_on": body.on, "env_ready": bool(settings.ai_enabled and settings.gemini_api_key)}
+    # ADR-048: AI chạy khi .env có AI_ENABLED + khóa Gemini; không còn công tắc trên web.
+    return {"enabled": provider is not None, "env_ready": bool(settings.ai_enabled and settings.gemini_api_key)}
 
 
 @router.post("/ai/documents")

@@ -1,4 +1,4 @@
-"""PR 4 hoàn thiện Admin (Phúc 7A, 8A, 24/11/2026): nâng/hạ vai trò qua web, công tắc AI lưu CSDL (ADR-036)."""
+"""PR 4 hoàn thiện Admin (ADR-036) và bỏ công tắc AI trên web (ADR-048, 04/12/2026)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ from sqlalchemy import delete
 
 from app.api import ai_tutor
 from app.admin import router as admin_router
-from app.core import ai_switch
 from app.db.models import AppSetting
 from app.db.session import SessionLocal
 from app.main import app
@@ -27,7 +26,6 @@ def client():
     with SessionLocal() as db:
         db.execute(delete(AppSetting))
         db.commit()
-    ai_switch.reset_cache()
 
 
 def test_doi_vai_tro_qua_web_da_go(client):
@@ -48,35 +46,33 @@ def test_doi_vai_tro_qua_web_da_go(client):
     assert client.patch(f"{A}/users/{admin_id}", headers=learner, json={"is_active": False}).status_code == 403
 
 
-def test_cong_tac_ai_tat_thi_khong_tra_provider_va_ghi_nhat_ky(client, monkeypatch):
+def test_khong_con_cong_tac_ai_tren_web(client):
+    """ADR-048 (04/12/2026, Phúc 1A): bỏ công tắc AI trên Admin; bật/tắt AI chỉ bằng AI_ENABLED trong .env."""
     h = auth(make_user("admin"), "admin")
+    assert client.put(f"{A}/ai/switch", headers=h, json={"on": False}).status_code in (404, 405)
+    status = client.get(f"{A}/ai/status", headers=h).json()
+    assert "switch_on" not in status
+    assert status["env_ready"] is False and status["enabled"] is False   # test chạy với .env không có khóa
+
+
+def test_dong_cong_tac_cu_trong_csdl_bi_bo_qua(client, monkeypatch):
+    """CSDL cũ có thể còn dòng ai_enabled = tắt (đã bấm "Tắt AI" trước ADR-048): AI vẫn theo .env, không bị khóa ngầm."""
+    with SessionLocal() as db:
+        db.add(AppSetting(key="ai_enabled", value={"on": False}))
+        db.commit()
     sentinel = object()
-    # Giả như .env đã bật AI và có khóa: provider đã nằm trong bộ nhớ đệm.
     fake = dc_replace(ai_tutor.settings, ai_enabled=True, gemini_api_key="x")
     monkeypatch.setattr(ai_tutor, "settings", fake)
     monkeypatch.setattr(admin_router, "settings", fake)
-    key = (True, True, fake.gemini_model, fake.gemini_fallback_model)
-    monkeypatch.setitem(ai_tutor._provider_cache, key, sentinel)
-    dkey = (True, True, admin_router.settings.gemini_model)
-    monkeypatch.setitem(admin_router._draft_provider_cache, dkey, sentinel)
+    monkeypatch.setitem(ai_tutor._provider_cache, (True, True, fake.gemini_model, fake.gemini_fallback_model), sentinel)
+    monkeypatch.setitem(admin_router._draft_provider_cache, (True, True, fake.gemini_model), sentinel)
     assert ai_tutor.provider_dep() is sentinel and admin_router.draft_provider_dep() is sentinel
-    r = client.put(f"{A}/ai/switch", headers=h, json={"on": False})
-    assert r.status_code == 200 and r.json() == {"switch_on": False, "env_ready": True}
-    assert ai_tutor.provider_dep() is None and admin_router.draft_provider_dep() is None
-    with SessionLocal() as db:
-        assert db.get(AppSetting, "ai_enabled").value == {"on": False}
-    client.put(f"{A}/ai/switch", headers=h, json={"on": True})
-    assert ai_tutor.provider_dep() is sentinel
-    actions = [a["action"] for a in client.get(f"{A}/audit", headers=h).json()]
-    assert "ai.switch.off" in actions and "ai.switch.on" in actions
-
-
-def test_khong_co_khoa_thi_bat_cong_tac_van_khong_co_ai(client):
     h = auth(make_user("admin"), "admin")
-    client.put(f"{A}/ai/switch", headers=h, json={"on": True})
-    status = client.get(f"{A}/ai/status", headers=h).json()
-    assert status["switch_on"] is True and status["env_ready"] is False and status["enabled"] is False
+    assert client.get(f"{A}/ai/status", headers=h).json() == {"enabled": True, "env_ready": True}
 
 
-def test_nguoi_hoc_khong_doi_duoc_cong_tac(client):
-    assert client.put(f"{A}/ai/switch", headers=auth(make_user()), json={"on": False}).status_code == 403
+def test_env_tat_ai_thi_khong_co_provider(monkeypatch):
+    fake = dc_replace(ai_tutor.settings, ai_enabled=False, gemini_api_key="x")
+    monkeypatch.setattr(ai_tutor, "settings", fake)
+    monkeypatch.setattr(admin_router, "settings", fake)
+    assert ai_tutor.provider_dep() is None and admin_router.draft_provider_dep() is None
