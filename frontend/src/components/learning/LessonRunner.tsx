@@ -19,6 +19,7 @@ import KeyedProgression from "./KeyedProgression";
 import GlossaryBlock from "../music/GlossaryBlock";
 import NotationStaff from "../music/NotationStaff";
 import VirtualPiano from "../music/VirtualPiano";
+import ChordTargetsPiano from "./ChordTargetsPiano";
 import {
   IntervalExplorer,
   KeyOverview24,
@@ -523,6 +524,8 @@ function BlockRenderer({
 
   if (block.block_type === "piano") {
     const selectionMode = block.payload.selection_mode === true;
+    // chord_targets: dựng lần lượt từng hợp âm, có nghe rải/cùng lúc và Engine chấm (bước khám phá, không ghi điểm).
+    const chordTargets = Array.isArray(block.payload.chord_targets) ? block.payload.chord_targets.filter((item): item is string => typeof item === "string") : [];
     const exerciseId = typeof block.payload.exercise_id === "string" ? block.payload.exercise_id : "";
     const evidenceMode = typeof block.payload.evidence_mode === "string" ? block.payload.evidence_mode : "";
     const exercise = exerciseMap.get(exerciseId);
@@ -554,13 +557,15 @@ function BlockRenderer({
       <span className={ui.kicker}>Piano tương tác</span><h3>{title}</h3>
       {prompt && <p>{prompt}</p>}
       {progression.length > 1 && <ProgressionAudio symbols={progression} contextKey={contextKey} initialBpm={bpm} />}
-      <VirtualPiano
-        highlightedPitchClasses={highlighted}
-        selectionMode={selectionMode}
-        selectedNotes={pianoSelection}
-        onSelectionChange={setPianoSelection}
-        showOctaveNumbers={block.payload.show_octave_numbers !== false}
-      />
+      {chordTargets.length > 0
+        ? <ChordTargetsPiano symbols={chordTargets} contextKey={contextKey} />
+        : <VirtualPiano
+          highlightedPitchClasses={highlighted}
+          selectionMode={selectionMode}
+          selectedNotes={pianoSelection}
+          onSelectionChange={setPianoSelection}
+          showOctaveNumbers={block.payload.show_octave_numbers !== false}
+        />}
       {exercise && evidenceMode === "pitch_class" && (exercise.allowed_input_methods ?? []).includes("piano") && <div className="mt-3 grid items-start gap-2">
         <Button className="justify-self-start" disabled={pianoEvidenceBusy || pianoSelection.length === 0} onClick={() => void submitPianoEvidence()}>{pianoEvidenceBusy ? "Đang kiểm tra…" : submitLabel}</Button>
         {pianoEvidenceResult && <ResultBox correct={pianoEvidenceResult.correct} title={pianoEvidenceResult.correct ? "Chính xác" : "Chưa đúng, thử lại nhé"}><p>{pianoEvidenceResult.feedback}</p>{pianoEvidenceResult.explanation && <p className={ui.explanation}><b>Giải thích:</b> {pianoEvidenceResult.explanation}</p>}</ResultBox>}
@@ -573,6 +578,12 @@ function BlockRenderer({
     return <article className={`${ui.block} ${ui.blockTone.interactive}`}>
       <span className={ui.kicker}>Thực hành có hướng dẫn</span><h3>{title}</h3>
       {prompt && <p>{t(prompt)}</p>}
+      {progression.length > 1 && <ProgressionAudio symbols={progression} contextKey={contextKey} initialBpm={bpm} />}
+      {/* Đề hứa "trước khi xem đáp án" thì phải có chỗ xem đáp án; ẩn mặc định để người học tự làm trước. */}
+      {typeof block.payload.answer === "string" && block.payload.answer && <details className="mt-3">
+        <summary className="min-h-11 cursor-pointer font-semibold text-primary">Xem đáp án</summary>
+        <p className="mt-2">{t(block.payload.answer)}</p>
+      </details>}
     </article>;
   }
 
