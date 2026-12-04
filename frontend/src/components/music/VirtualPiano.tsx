@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { audioEngine } from "../../audio/AudioEngine";
 import { midiToScientific, pianoKeyLabel, pitchClassOf } from "../../audio/musicUtils";
+import { ChordPlayButtons } from "./AudioControls";
 
 type Props = {
   startMidi?: number;
@@ -12,6 +13,8 @@ type Props = {
   selectionMode?: boolean;
   showLabels?: boolean;
   showOctaveNumbers?: boolean;
+  /** Chế độ chọn phím: hiện nút "Nghe rải" / "Nghe hợp âm" cho các phím đã chọn (mặc định bật). */
+  selectionPlayback?: boolean;
 };
 
 type PianoKey = { midi: number; note: string; pitchClass: string; black: boolean };
@@ -31,6 +34,7 @@ export default function VirtualPiano({
   selectionMode = false,
   showLabels = true,
   showOctaveNumbers = true,
+  selectionPlayback = true,
 }: Props) {
   const [internalSelected, setInternalSelected] = useState<string[]>([]);
   const selected = controlledSelected ?? internalSelected;
@@ -118,6 +122,7 @@ export default function VirtualPiano({
     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
       <span>Bấm phím (hoặc Tab rồi Enter) để nghe nốt.</span>
       {selectionMode && <><span aria-live="polite">Đã chọn: {selected.length ? selected.map(pianoKeyLabel).join(" · ") : "chưa có"}</span><button type="button" className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline" onClick={() => setSelected([])}>Xóa chọn</button></>}
+      {selectionMode && selectionPlayback && <div className="basis-full"><ChordPlayButtons notes={selected} /></div>}
       <small className="basis-full">Phím đen có thể có hai tên, ví dụ C#/Db. Đây là hai cách gọi cho cùng một phím; bài học sẽ giải thích khi nào cần dùng tên nào. Khi bài tập yêu cầu viết tên nốt, hãy trả lời bằng chữ thay vì chỉ dựa vào vị trí phím đàn.</small>
     </div>
   </div>;

@@ -86,3 +86,21 @@ export function pianoKeyLabel(scientific: string): string {
   const label = BLACK_KEY_LABELS[normalizePitchClass(name)] ?? name;
   return `${label}${octave}`;
 }
+
+// Đổi danh sách nốt sang cao độ phát được, xếp từ thấp lên cao để rải đúng chiều tay đàn.
+// Nốt có quãng tám (phím người học bấm, vd "B3") đi qua MIDI nên Bbb4 vẫn kêu như A4;
+// nốt chỉ có tên (vd "B D F A" Engine trả) được xếp đi lên từ quãng tám startOctave.
+export function soundingNotes(notes: string[], startOctave = 4): string[] {
+  if (!notes.length) return [];
+  if (notes.every((note) => /\d$/.test(note))) {
+    const midis = notes.map(scientificToMidi).filter((midi): midi is number => midi !== null);
+    return [...new Set(midis)].sort((a, b) => a - b).map(midiToScientific);
+  }
+  return pitchClassesToAscendingNotes(notes, startOctave);
+}
+
+// Bỏ trùng theo cao độ (C3 và C4 cùng là C) nhưng giữ thứ tự bấm, để gửi Engine chấm tập nốt
+// theo pitch_class_only: bấm hợp âm ở quãng tám nào, thế đảo nào cũng được.
+export function uniquePitchClasses(notes: string[]): string[] {
+  return [...new Set(notes.map(pitchClassOf))];
+}

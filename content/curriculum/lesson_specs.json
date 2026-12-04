@@ -829,17 +829,16 @@
         "piano",
         {
           "title": "5. Nghe bốn màu seventh chord",
-          "prompt": "Bấm các nốt của Cmaj7, Dm7, G7 và Bm7b5. Chưa cần phân biệt hoàn toàn bằng tai; mục tiêu là nối chord symbol với tập nốt.",
-          "highlight": [
-            "C",
-            "D",
-            "E",
-            "F",
-            "G",
-            "A",
-            "B"
+          "prompt": "Chọn lần lượt Cmaj7, Dm7, G7 và Bm7b5. Với mỗi hợp âm, bấm các nốt của nó trên piano, bấm “Nghe rải” để nghe từng nốt rồi “Nghe hợp âm” để nghe cả khối, sau đó bấm “Kiểm tra”. Bấm ở quãng tám nào, thế đảo nào cũng được. Chưa cần phân biệt hoàn toàn bằng tai; mục tiêu là nối chord symbol với tập nốt.",
+          "highlight": [],
+          "selection_mode": true,
+          "chord_targets": [
+            "Cmaj7",
+            "Dm7",
+            "G7",
+            "Bm7b5"
           ],
-          "selection_mode": true
+          "key": "C"
         }
       ],
       [
@@ -1404,7 +1403,16 @@
         "interactive",
         {
           "title": "5. Tự phân tích trước khi xem đáp án",
-          "prompt": "Đọc Cmaj7 → Dm7 → G7 → Cmaj7 và nói thành lời: 'ổn định → chuẩn bị → căng hướng về → trở về'. Sau đó đối chiếu T → PD → D → T."
+          "prompt": "Đọc Cmaj7 → Dm7 → G7 → Cmaj7 và nói thành lời: 'ổn định → chuẩn bị → căng hướng về → trở về'. Sau đó đối chiếu T → PD → D → T.",
+          "progression": [
+            "Cmaj7",
+            "Dm7",
+            "G7",
+            "Cmaj7"
+          ],
+          "key": "C",
+          "bpm": 72,
+          "answer": "Cmaj7 = Tonic (T, ổn định) → Dm7 = Predominant (PD, chuẩn bị) → G7 = Dominant (D, căng, muốn về C) → Cmaj7 = Tonic (T, trở về)."
         }
       ],
       [
