@@ -49,7 +49,7 @@ export type LessonExercise = {
 };
 // Thẻ ghi nhớ tổng hợp ở Luyện tập (góp ý thầy 02/12/2026): chỉ bài đã mở/hoàn thành, không đổi lịch ôn.
 export type FlashcardDeck = { lessons: { lesson_id: string; order: number; title: string; status: "started" | "completed";
-  cards: { id: string; mode: string; front: string; back: string }[] }[] };
+  cards: { id: string; mode: string; front: string; back: string; block_id: string | null }[] }[] };
 export type ReviewItem = { id: string; mode: string; front: string; back: string; skill_id: string };
 export type SourceRef = { source_id: string; title: string; author?: string | null; locator: string; note?: string | null; url?: string | null };
 export type LessonDetail = LessonSummary & {
@@ -376,8 +376,14 @@ export type AiQualityRow = { prompt_version: string; drafts: number; published: 
 export type AiQuality = { versions: AiQualityRow[]; budget: AiBudget };
 export type AiDraftRow = { id: string; status: string; title: string | null; questions: number; flags: number; review_flags?: number; published_lesson_id: string | null; lesson_hidden?: boolean | null; created_at: string };
 
+export type TutorEngine = "gemini" | "local" | "off";
+export type AiStatus = { enabled: boolean; env_ready: boolean; switch_on: boolean; tutor_engine: TutorEngine;
+  gemini_ready: boolean; local_ready: boolean; local_reason: string };
+
 export const api = {
-  aiStatus: () => apiCall<{ enabled: boolean; env_ready: boolean; switch_on: boolean }>("/admin/ai/status"),
+  aiStatus: () => apiCall<AiStatus>("/admin/ai/status"),
+  adminSetTutorEngine: (engine: TutorEngine) =>
+    apiCall<{ tutor_engine: TutorEngine }>("/admin/ai/tutor-engine", { method: "PUT", body: JSON.stringify({ engine }) }),
   aiQuality: () => apiCall<AiQuality>("/admin/ai/quality"),
   adminSetAiSwitch: (on: boolean) =>
     apiCall<{ switch_on: boolean; env_ready: boolean }>("/admin/ai/switch", { method: "PUT", body: JSON.stringify({ on }) }),
