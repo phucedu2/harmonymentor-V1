@@ -1,4 +1,4 @@
-"""ADR-045 (góp ý thầy 04/12/2026): tài liệu toán không được điểm nhạc lý nhờ ký hiệu giống hợp âm hay nhờ phần nhúng,
+"""ADR-047 (góp ý thầy 04/12/2026): tài liệu toán không được điểm nhạc lý nhờ ký hiệu giống hợp âm hay nhờ phần nhúng,
 xem nhanh 3 trang đầu, và ngưỡng trong code phải trùng ngưỡng đo được trên bộ hiệu chỉnh."""
 
 import json

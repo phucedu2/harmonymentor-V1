@@ -17,7 +17,7 @@ VI_TERMS = [
     "quang tam", "chuyen giong", "dao hop am", "hop am bay", "hop am ba", "vong hop am", "tien trinh hop am",
     "ky hieu hop am", "so la ma", "chuc nang hoa am", "bac chu", "bac thuong", "dieu tinh", "voicing", "quang truong",
     "quang thu", "quang giam", "quang tang", "quang dung", "phach manh", "nhip phach",
-    # Thêm 04/12/2026 (ADR-045): từ về nhịp và ký âm, để bài nhịp không bị chấm thấp khi bỏ ký hiệu thiếu ngữ cảnh.
+    # Thêm 04/12/2026 (ADR-047): từ về nhịp và ký âm, để bài nhịp không bị chấm thấp khi bỏ ký hiệu thiếu ngữ cảnh.
     "so chi nhip", "o nhip", "nhip kep", "nhip don", "not den", "not trang", "not tron", "not moc", "cham doi",
     "khoa son", "khoa fa", "dau lang", "truong do", "dong ke phu", "am giai ngu cung", "ngu cung",
 ]
@@ -28,7 +28,7 @@ EN_TERMS = [
     "time signature", "clef", "tonality", "modulation", "transposition", "enharmonic", "counterpoint", "chord progression",
     "guide tone", "ii-v-i", "tritone",
 ]
-# Từ YẾU: có nghĩa nhạc lý nhưng cũng là từ thường của toán, thống kê, vật lý, đời sống (góp ý thầy 04/12/2026, ADR-045).
+# Từ YẾU: có nghĩa nhạc lý nhưng cũng là từ thường của toán, thống kê, vật lý, đời sống (góp ý thầy 04/12/2026, ADR-047).
 # Ví dụ: "interval" (khoảng nghiệm), "progression" (cấp số), "minor" (định thức con), "dominant" (trị riêng trội),
 # "scale" (tỉ lệ), "mode" (yếu vị), "pitch" (bước ren), "flat"/"sharp", "staff" (nhân viên), "major" (ngành học).
 WEAK_EN_TERMS = [
@@ -61,7 +61,7 @@ def count_hits(text: str) -> tuple[int, int]:
 
     Từ yếu và ký hiệu chỉ được tính khi cùng đoạn có ít nhất MIN_STRONG từ mạnh. Vì sao: "A7", "Am", "B6" cũng là tên ô,
     tên điểm, tên ma trận trong toán; "interval", "progression", "minor" là từ thường của toán. Một đoạn nhạc lý thật
-    luôn có từ đặc trưng đi kèm (hợp âm, nốt, quãng, chord, semitone...), còn đoạn toán thì không (ADR-045)."""
+    luôn có từ đặc trưng đi kèm (hợp âm, nốt, quãng, chord, semitone...), còn đoạn toán thì không (ADR-047)."""
     d = hit_detail(text)
     hits = d["strong"]
     if d["strong"] >= MIN_STRONG:

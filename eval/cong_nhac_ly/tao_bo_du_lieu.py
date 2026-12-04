@@ -1,4 +1,4 @@
-"""Sinh bộ tài liệu hiệu chỉnh cổng nhạc lý (ADR-045, góp ý thầy 04/12/2026).
+"""Sinh bộ tài liệu hiệu chỉnh cổng nhạc lý (ADR-047, góp ý thầy 04/12/2026).
 
 Mọi đoạn chữ do nhóm tự viết cho mục đích đo (không chép sách có bản quyền). Nhãn đặt TRƯỚC khi chạy bộ chấm:
   music     tài liệu nhạc lý / hòa âm: cổng không được TỪ CHỐI.

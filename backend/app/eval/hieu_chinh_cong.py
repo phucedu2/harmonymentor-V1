@@ -1,10 +1,10 @@
-"""Hiệu chỉnh ngưỡng cổng nhạc lý bằng số liệu (ADR-045, góp ý thầy 04/12/2026: "con số nào cũng được, phải có lý do").
+"""Hiệu chỉnh ngưỡng cổng nhạc lý bằng số liệu (ADR-047, góp ý thầy 04/12/2026: "con số nào cũng được, phải có lý do").
 
 Chạy (trong backend/, cần mô hình e5 như máy thật: python -m app.ai.local_embedder download):
     python -m app.eval.hieu_chinh_cong                      # in bảng, ghi eval/cong_nhac_ly/ket_qua.json
     python -m app.eval.hieu_chinh_cong --nhan truoc         # ghi ket_qua_truoc.json (dùng khi chạy trên code cũ để so)
 
-Cách chọn ngưỡng (giải thích đầy đủ ở docs/decisions/ADR-045):
+Cách chọn ngưỡng (giải thích đầy đủ ở docs/decisions/ADR-047):
   - Hai loại sai có giá khác nhau. NHẬN NHẦM tài liệu lạc đề: Gemini soạn bài sai chủ đề, tốn lượt, người học thấy bài lạ.
     TỪ CHỐI NHẦM tài liệu nhạc lý: Admin mất tài liệu tốt, không có nút duyệt lại. Vùng giữa ("chờ duyệt") là nơi người quyết.
   - LOW (dưới thì từ chối) phải nằm giữa điểm cao nhất của tài liệu LẠC ĐỀ và điểm thấp nhất của tài liệu NHẠC LÝ.

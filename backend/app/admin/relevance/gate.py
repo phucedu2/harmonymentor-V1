@@ -1,4 +1,4 @@
-# [BV] File này: quyết định cuối của cổng nhạc lý: điểm < 0,38 từ chối, 0,38–0,62 chờ Admin duyệt, ≥ 0,62 nhận (ADR-045).
+# [BV] File này: quyết định cuối của cổng nhạc lý: điểm < 0,38 từ chối, 0,38–0,62 chờ Admin duyệt, ≥ 0,62 nhận (ADR-047).
 # [BV] Tài liệu dài hơn 3 trang nội dung: xem nhanh 3 trang đầu (kể cả mục lục) trước; lạc đề thì từ chối luôn cả tệp.
 # [BV] Ai gọi: ai_service._gate (tải file hoặc dán chữ).
 # [BV] Vào → ra: chữ đã trích → GateResult (trạng thái, điểm, lý do tiếng Việt).
@@ -29,7 +29,7 @@ class GateResult:
     detail: dict[str, Any] = field(default_factory=dict)
 
 
-# [BV] Hai ngưỡng RELEVANCE_LOW = 0,38 và RELEVANCE_HIGH = 0,62 đo bằng app/eval/hieu_chinh_cong.py (lý do: ADR-045).
+# [BV] Hai ngưỡng RELEVANCE_LOW = 0,38 và RELEVANCE_HIGH = 0,62 đo bằng app/eval/hieu_chinh_cong.py (lý do: ADR-047).
 def decide(score: float, cfg: RelevanceConfig) -> str:
     if score < cfg.low:
         return REJECTED
@@ -127,7 +127,7 @@ def evaluate(ex: Extracted, scorer: RelevanceScorer | None = None, cfg: Relevanc
     else:
         quick = _quick_look(non_empty, scorer, cfg)
         if quick is not None and quick[0] < cfg.low:
-            # Xem nhanh 3 trang nội dung đầu: lạc đề rõ thì từ chối cả tệp, không chấm các trang sau (ADR-045).
+            # Xem nhanh 3 trang nội dung đầu: lạc đề rõ thì từ chối cả tệp, không chấm các trang sau (ADR-047).
             q_score, q_pages = quick
             notes.append(f"Xem nhanh trang {', '.join(str(i + 1) for i in q_pages)}: điểm {round(q_score * 100)}/100, dưới ngưỡng "
                          f"{round(cfg.low * 100)} nên không chấm các trang sau.")
