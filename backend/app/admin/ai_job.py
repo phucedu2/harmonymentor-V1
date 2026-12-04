@@ -48,6 +48,7 @@ from .content_service import AdminContentError, audit
 # [BV] Mỗi phần tối đa 15 trang và 24.000 ký tự gửi Gemini.
 PART_PAGES = 15            # như giới hạn cũ của một lần soạn: đầu ra 8192 token đủ cho 2–5 khối + 20 câu
 PART_CHARS = 24000         # chữ gửi AI mỗi phần (~6–8 nghìn token), dư chỗ cho danh mục kiến thức đã có
+# [BV] Phần dưới 1.500 ký tự thì gộp với phần bên cạnh, để không tạo bài chỉ có một đoạn.
 MIN_PART_CHARS = 1500      # chương quá ngắn thì gộp với chương sau để không tạo bài một đoạn
 CONTEXT_TOP_K = 3          # V1: mỗi trang của phần lấy 3 đoạn ĐÃ CÓ giống nhất
 CONTEXT_MAX = 10           # tối đa 10 đoạn ĐÃ CÓ gửi AI mỗi phần
@@ -55,6 +56,7 @@ CONTEXT_CHARS = 360        # mỗi đoạn ĐÃ CÓ gửi phần đầu nội du
 
 # Ngưỡng trùng (cosine). e5 nén điểm vào khoảng 0,7–1,0 nên ngưỡng cao hơn TF-IDF. ADR-033 hiệu chỉnh trên bộ cặp có nhãn
 # eval/ai_soan_bai/cases.jsonl (scripts/ai/danh_gia_ai_soan_bai.py); e5 so ĐỐI XỨNG ("query:" cả hai phía, V3).
+# [BV] Ngưỡng coi là TRÙNG kiến thức đã có. e5 cao hơn vì điểm cosine của e5 bị "nén" lên cao; TF-IDF không chung chữ = 0.
 DUP_BLOCK = {"e5": 0.95, "tfidf": 0.70}   # 0,90/0,55 trước đợt 3: bộ cặp cho P 0,55/0,57 (ADR-033 mục 4)
 DUP_QUESTION = {"e5": 0.95, "tfidf": 0.80}
 
@@ -80,6 +82,7 @@ def _first_lines(text: str, n: int = 3) -> list[str]:
     return [line.strip() for line in text.splitlines() if line.strip()][:n]
 
 
+# [BV] Bỏ trang: lạc đề (cổng tải lên), trống, mở đầu "Mục lục/Lời nói đầu/Tài liệu tham khảo", ≥ 50% dòng dạng "…… 12", trang bìa.
 def skip_reason(index: int, text: str, dropped: set[int], total: int = 99) -> str | None:
     """Lý do bỏ trang (số trang tính từ 1), hoặc None nếu là trang nội dung."""
     page = index + 1
@@ -100,6 +103,7 @@ def skip_reason(index: int, text: str, dropped: set[int], total: int = 99) -> st
     return None
 
 
+# [BV] Mở phần mới khi 3 dòng đầu trang có "Chương 2", "Bài 3", "Phần II", "Chapter 4", "Unit 5"...
 def heading_of(text: str) -> str | None:
     for line in _first_lines(text):
         if _HEADING.match(line):
@@ -181,6 +185,7 @@ def _strings(value: Any, out: list[str], limit: int = 1500) -> None:
             _strings(v, out, limit)
 
 
+# [BV] "Kiến thức đã có" đọc thẳng từ PostgreSQL (khối bài + câu hỏi đang hiện), KHÔNG từ Qdrant: luôn mới nhất, không cần Qdrant bật.
 def build_catalog(db: Session) -> list[Known]:
     """5A: bài chính thức + bài AI đã xuất bản + câu luyện tập/quiz; thêm bản nháp đang chờ để hai tài liệu nói cùng một
     ý không sinh hai bài."""
@@ -206,6 +211,7 @@ def build_catalog(db: Session) -> list[Known]:
     return known
 
 
+# [BV] Mỗi trang lấy 3 đoạn đã có giống nhất, tối đa 10 đoạn/phần, gửi kèm Gemini với lời dặn "ý này đã có, chỉ soạn ý mới".
 def context_prompt(sim: "Similarity", pages: Sequence[str]) -> tuple[str, list[str]]:
     """V1 (ADR-033): RAG thật cho "ĐÃ CÓ". Với mỗi trang của phần, lấy các đoạn đã có GIỐNG NHẤT và gửi NỘI DUNG đoạn
     (không gửi cả danh mục tên khối bị cắt ở 6.000 ký tự như trước). V2: bản nháp của phần trước đã được thêm vào `sim`
@@ -223,6 +229,7 @@ def context_prompt(sim: "Similarity", pages: Sequence[str]) -> tuple[str, list[s
     return "\n".join(lines), [f"{k.ref} · {k.label} ({s:.2f})" for s, k in best]
 
 
+# [BV] Đo giống nhau bằng cosine. Có e5 thì cosine trên vector 384 chiều; không có e5 (CI) thì cosine trên TF-IDF.
 class Similarity:
     """Tìm mục đã có giống nhất. e5 cục bộ nếu máy có mô hình (AI_DEDUP_E5 khác "0"), không thì TF-IDF trên từ đã tách
     (bm25.tokenize: giữ dấu + thêm bản bỏ dấu), tất định và chạy được trong CI."""
@@ -251,6 +258,7 @@ class Similarity:
         for tf in self._tf:
             df.update(tf.keys())
         n = len(self._tf) + 1
+        # [BV] IDF = ln(N / (1 + DF)) + 1: từ hiếm có trọng số cao. Trọng số của từ = số lần xuất hiện × IDF.
         self._idf = {t: math.log(n / (1 + c)) + 1.0 for t, c in df.items()}
         self._norms = [self._norm(tf) for tf in self._tf]
 
@@ -279,6 +287,7 @@ class Similarity:
             return []
         if self._e5 is not None:
             q = self._e5.embed([text], "query")[0]
+            # [BV] Vector e5 đã chuẩn hóa độ dài 1 nên cosine = tích vô hướng (nhân từng cặp số rồi cộng).
             scores = [(sum(a * b for a, b in zip(q, self._vecs[i])), i) for i in idx]
         else:
             tf = Counter(tokenize(text))
@@ -288,6 +297,7 @@ class Similarity:
             for i in idx:
                 wd = self._weight(self._tf[i])
                 dot = sum(w * wd.get(t, 0.0) for t, w in wq.items())
+                # [BV] Cosine TF-IDF = tích vô hướng / (độ dài vector câu mới × độ dài vector đoạn đã có).
                 scores.append((dot / (nq * self._norms[i]), i))
         scores.sort(key=lambda x: (-x[0], x[1]))
         return [(round(score, 3), self.known[i]) for score, i in scores[:k]]
@@ -363,6 +373,7 @@ def run_part(db: Session, admin_id: str | None, provider: LLMProvider, doc: Sour
             dups.append({"concept": c["name"][:160], "where": str(c.get("covered_by") or "")[:80], "by": "ai", "score": None,
                          "page": c.get("page") if isinstance(c.get("page"), int) else None})
     # (b) Máy soát lại từng khối: AI có thể bỏ sót, nhất là khi diễn đạt khác.
+    # [BV] Soát lại sau khi AI soạn: khối giống kiến thức đã có ≥ ngưỡng thì bỏ, AI có thể bỏ sót khi diễn đạt khác.
     threshold = DUP_BLOCK[sim.backend]
     raw_blocks = [b for b in (raw.get("blocks") or []) if isinstance(b, dict)]
     kept_blocks, renumber = [], {}

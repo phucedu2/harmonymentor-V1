@@ -1,3 +1,7 @@
+# [BV] File này: bộ đếm lượt gọi Gemini mỗi ngày, chia phần giữa AI soạn bài (Admin) và AI Tutor (học sinh).
+# [BV] Ai gọi: ai_service/ai_job (soạn bài) gọi require() trước mỗi lần gọi; Tutor đếm theo tin nhắn; trang Admin đọc summary().
+# [BV] Vào → ra: mục đích ("authoring"/"tutor") → còn lượt thì cho qua, hết thì ném BudgetExceeded (Admin thấy "hết lượt hôm nay").
+# [BV] Thầy hỏi "hết lượt Gemini thì sao?" → soạn bài tạm dừng, phần đã xong không mất; học sinh vẫn còn phần lượt riêng của Tutor.
 """Một bộ đếm lượt Gemini cho cả khóa, chia phần cho AI soạn bài và AI Tutor (ADR-033 mục V5, Phúc chọn 8A ngày 22/11/2026).
 
 Vì sao: hạn mức thật của Google tính theo KHÓA (gói miễn phí của nhóm: 30 lượt/ngày), dùng chung cho soạn bài và Tutor.
@@ -64,6 +68,7 @@ def share() -> float:
         return 0.4
 
 
+# [BV] Ví dụ GEMINI_DAILY_BUDGET=400, tỉ lệ 0,4 → soạn bài 160 lượt/ngày, Tutor 240. Phần của Tutor không cho soạn bài mượn.
 def limit(purpose: str) -> int | None:
     """Số lượt mỗi ngày của một bên; None = không giới hạn (GEMINI_DAILY_BUDGET=0)."""
     t = total()
@@ -73,6 +78,7 @@ def limit(purpose: str) -> int | None:
     return authoring if purpose == "authoring" else t - authoring
 
 
+# [BV] Soạn bài: đếm dòng nhật ký "ai.llm.call" (mỗi lần gọi HTTP thật, kể cả lần thử lại) từ 0 giờ giờ Mỹ = 15:00 giờ VN.
 def used(db: Session, purpose: str, now: datetime | None = None) -> int:
     start = day_start(now)
     # SQLite trả datetime không múi giờ (đã là UTC): so ở Python sau khi gắn UTC.
@@ -104,6 +110,7 @@ def remaining(db: Session, purpose: str, now: datetime | None = None) -> int | N
     return None if cap is None else max(0, cap - used(db, purpose, now))
 
 
+# [BV] Gọi TRƯỚC khi gọi Gemini: hết lượt thì dừng ngay, không gửi yêu cầu rồi mới bị Google từ chối.
 def require(db: Session, purpose: str, now: datetime | None = None) -> None:
     cap = limit(purpose)
     if cap is not None:

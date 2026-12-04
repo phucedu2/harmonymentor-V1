@@ -147,6 +147,8 @@ def block_text(block: dict[str, Any]) -> str:
     return f"{block.get('title', '')}. " + " ".join(block.get("paragraphs", []))
 
 
+# [BV] Các cờ: verbatim (chép nguyên văn), low_grounding (ít bám tài liệu), wrong_page/page_out_of_range (sai trang),
+# [BV] injection_echo (chữ giống lệnh điều khiển AI), figure_ref (nhắc hình không có), few_questions, truncated, mixed_block...
 def review_flags(pages: Sequence[str], content: dict[str, Any], page_from: int, page_to: int) -> list[dict[str, Any]]:
     """Tính lại mọi cờ của bản nháp từ chữ nguồn và nội dung hiện tại (gọi lúc soạn, lúc sửa và lúc xuất bản)."""
     part = {n: pages[n - 1] for n in range(page_from, min(page_to, len(pages)) + 1) if 0 < n <= len(pages)}
@@ -213,6 +215,7 @@ def review_flags(pages: Sequence[str], content: dict[str, Any], page_from: int, 
     return out
 
 
+# [BV] Cờ nào Admin chưa tick "Đã đối chiếu" thì publish_draft chặn xuất bản (409 REVIEW_FLAGS).
 def unacknowledged(flags: Sequence[dict[str, Any]], acknowledged: Sequence[str]) -> list[dict[str, Any]]:
     ack = set(acknowledged or [])
     return [f for f in flags if f["id"] not in ack]

@@ -1,3 +1,7 @@
+# [BV] File này: đọc cấu hình AI từ biến môi trường (.env): Qdrant, mô hình nhúng, kích thước đoạn, ngưỡng, bật/tắt RAG.
+# [BV] Ai gọi: rag/store.py, rag/ingest.py, services/ai_pipeline.py, admin/ai_index.py (sync_lesson), relevance/* (cổng tải lên).
+# [BV] Vào → ra: biến môi trường → đối tượng cấu hình; không đặt gì thì dùng giá trị mặc định ghi ngay trong file.
+# [BV] Thầy hỏi "tắt Qdrant được không?" → để trống QDRANT_URL hoặc RAG_ENABLED=0; AI Tutor tự dùng đường dự phòng e5 + BM25.
 """Cấu hình AI của đợt góp ý thầy T1–T6: mọi ngưỡng, tên mô hình, kích thước nằm MỘT chỗ, ghi đè bằng biến môi trường.
 
 Vì sao tách khỏi core/config.py: nhóm cần hiệu chỉnh các con số này theo dữ liệu thật (LOW/HIGH, ...) mà không động tới
@@ -65,6 +69,7 @@ class RagConfig:
     """Kho vector Qdrant và nạp dữ liệu (T3). Mô hình nhúng mặc định là e5-small vì máy nhóm chỉ có CPU và 8 GB RAM."""
 
     # Rỗng = không dùng Qdrant (AI Tutor tiếp tục dùng e5 + BM25 như trước, ADR-017). Trong Docker compose: http://qdrant:6333.
+    # [BV] Docker compose tự đặt http://qdrant:6333 (container qdrant, không mở cổng ra Windows).
     qdrant_url: str = field(default_factory=lambda: os.getenv("QDRANT_URL", ""))
     collection: str = field(default_factory=lambda: os.getenv("QDRANT_COLLECTION", "harmony_knowledge"))
     # e5 = multilingual-e5-small (384 chiều, 512 token). Mô hình lớn hơn (bge-m3, 1024 chiều, ~2,3 GB RAM) chưa hỗ trợ ở bản này.
@@ -76,6 +81,7 @@ class RagConfig:
     top_k: int = field(default_factory=lambda: _i("QDRANT_TOP_K", 5))
     # Cosine e5 bị nén (0,73–0,92). G5 chọn 0,84 trên 57 câu đúng chủ đề và 24 câu lạc đề/tấn công (eval/report.md mục 2):
     # nhận 93% câu đúng chủ đề, để lọt 4% câu lạc đề. Chỉ dùng cho lệnh `python -m app.rag.query`; chatbot dùng ngưỡng định tuyến.
+    # [BV] 0,84 chỉ dùng cho lệnh hỏi thử app.rag.query. Chatbot lấy 12 ứng viên rồi để bộ định tuyến quyết (ngưỡng 0,825).
     min_score: float = field(default_factory=lambda: _f("QDRANT_MIN_SCORE", 0.84))
     corpus_dir: str = field(default_factory=lambda: os.getenv("RAG_CORPUS_DIR", "data/corpus/raw"))
     upsert_batch: int = field(default_factory=lambda: _i("RAG_UPSERT_BATCH", 64))
@@ -90,6 +96,7 @@ class PipelineConfig:
     """Pipeline chatbot (T3 phần 2, G4). Mọi cờ đọc lại từ môi trường ở mỗi lần gọi để test và Admin đổi được."""
 
     # Bật thì bước Retrieve hỏi Qdrant (cần QDRANT_URL và collection đã nạp); tắt hoặc Qdrant lỗi thì dùng đường e5 + BM25 cũ.
+    # [BV] docker-compose.yml đặt mặc định 1; .env ghi RAG_ENABLED=0 thì tắt cả chatbot hỏi Qdrant lẫn nạp bài AI khi bấm Hiện.
     rag_enabled: bool = field(default_factory=lambda: os.getenv("RAG_ENABLED", "0").lower() in ("1", "true", "yes"))
     # Nguồn trong Qdrant mà chatbot được trích. Mặc định chỉ bài học; thêm "corpus" để cho phép tài liệu ngoài.
     rag_sources: tuple[str, ...] = field(default_factory=lambda: tuple(

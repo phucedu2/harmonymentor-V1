@@ -1,3 +1,7 @@
+# [BV] File này: cắt khối lý thuyết của bài thành đoạn 80–100 từ (theo câu, không chồng lấn) để nhúng e5 và nạp Qdrant/kho AI Tutor.
+# [BV] Ai gọi: lesson_chunks (bài gốc), admin/ai_index.ai_lesson_chunks (bài AI khi Admin bấm Hiện), rag/sources.py (lệnh nạp Qdrant).
+# [BV] Vào → ra: chữ của một khối → danh sách Chunk (mã "B03#2", chữ đoạn, mã băm SHA-256 làm id Qdrant).
+# [BV] Thầy hỏi "sao không chồng lấn?" → mỗi khối bài đã là một ý trọn; thử thêm ngữ cảnh thì R@1 giảm 90,0% → 83,3% nên bỏ.
 """Chia khối lý thuyết của bài đã phát hành thành đoạn 80–100 từ (04 mục 6.6, đề GĐ3 mục 1).
 
 - Chỉ khối mang lời giảng; bỏ khối bài tập (checkpoint, piano có exercise_id), khối nháp (status draft,
@@ -14,6 +18,7 @@ import unicodedata
 from dataclasses import asdict, dataclass
 from typing import Any, Iterable
 
+# [BV] Tài liệu thiết kế 2.1 quy định 80–100 từ: đủ một ý, vẫn nằm gọn trong 512 token mà e5 đọc được.
 WORDS_MIN, WORDS_MAX = 80, 100
 # Khối có lời giảng. checkpoint/piano/compose_link/explorer là tương tác hoặc bài tập, không đưa vào kho.
 TEXT_BLOCKS = {"theory", "glossary", "callout", "summary", "audio", "progression", "interactive",
@@ -78,6 +83,7 @@ def _hash(*parts: str) -> str:
     return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()
 
 
+# [BV] Gom từng câu: đủ 80 từ thì đóng đoạn; thêm câu sau mà vượt 100 từ thì đóng trước. Không cắt giữa câu, không ghép 2 khối.
 def chunk_block(lesson_id: str, block_id: str, title: str, text: str, source: str) -> list[Chunk]:
     groups: list[list[str]] = []
     cur: list[str] = []

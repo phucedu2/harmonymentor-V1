@@ -1,3 +1,7 @@
+# [BV] File này: lớp gọi Gemini dùng chung cho AI Tutor (phần Thắng làm chính) và AI soạn bài của Admin; FakeProvider dùng khi test.
+# [BV] Ai gọi: ai_service.call_json và ai_job (soạn bài, qua get_provider(authoring=True)); pipeline AI Tutor.
+# [BV] Vào → ra: system + nội dung + JSON schema → chữ JSON AI trả về, hoặc LLMUnavailable (máy chủ trả câu dự phòng, không trả 500).
+# [BV] Thầy hỏi "Gemini lỗi hay quá tải thì sao?" → thử lại 1 lần bằng mô hình dự phòng; 429 theo phút thì chờ 30 giây rồi thử lại cùng mô hình.
 """Nhà cung cấp LLM cho AI Tutor: Gemini khi bật AI, FakeProvider trong test (không gọi mạng).
 
 Hết giờ 8 giây (RS-29, Phúc chốt 14/11/2026), thử lại đúng 1 lần khi 429/503/hết giờ (GĐ0 đã gặp 503 "high demand"
@@ -156,6 +160,7 @@ class GeminiProvider:
                 # Chỉ ghi loại lỗi và mã HTTP: không ghi nội dung lỗi (có thể chứa URL/khóa) hay câu hỏi của người học.
                 log.warning("gemini_error model=%s attempt=%d reason=%s status=%s scope=%s type=%s",
                             model, attempt, last, code, scope, type(exc).__name__)
+                # [BV] 429 theo PHÚT (quá 15 lượt/phút): chờ rồi thử lại đúng 1 lần. 429 theo NGÀY thì không chờ, báo hết lượt luôn.
                 if code == 429 and scope != "day" and self.rate_wait_s > 0:
                     if waited:
                         break   # đã chờ một lần mà vẫn quá nhanh: dừng, không đốt mô hình dự phòng
@@ -215,6 +220,7 @@ def get_provider(cfg, *, authoring: bool = False) -> LLMProvider | None:
     theo phút (ADR-042)."""
     if not cfg.ai_enabled or not cfg.gemini_api_key:
         return None
+    # [BV] Soạn bài chạy nền: giãn 4,5 giây giữa 2 lần gọi (60 / 15 lượt mỗi phút = 4 giây, cộng dư), Tutor thì không giãn vì học sinh đang chờ.
     extra = {"min_interval_s": 4.5, "rate_wait_s": 30.0} if authoring else {}
     return GeminiProvider(api_key=cfg.gemini_api_key, model=cfg.gemini_model,
                           fallback_model=cfg.gemini_fallback_model, timeout_s=cfg.ai_timeout_seconds, **extra)
