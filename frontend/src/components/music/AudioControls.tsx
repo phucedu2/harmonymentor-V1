@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, type ChordInspection } from "../../api";
 import { audioEngine } from "../../audio/AudioEngine";
 import { buttonClass } from "../ui/Button";
-import { midiToScientific, pitchClassesToAscendingNotes, scientificToMidi } from "../../audio/musicUtils";
+import { midiToScientific, pitchClassesToAscendingNotes, scientificToMidi, soundingNotes } from "../../audio/musicUtils";
 
 export function NoteAudioButton({ notes, label = "Nghe" }: { notes: string[]; label?: string }) {
   const play = async () => {
@@ -18,6 +18,22 @@ export function NoteAudioButton({ notes, label = "Nghe" }: { notes: string[]; la
     await audioEngine.playChord(scientific, "2n");
   };
   return <button type="button" className={buttonClass("secondary")} onClick={() => void play()}><span aria-hidden="true">▶</span> {label}</button>;
+}
+
+// Hai cách nghe một tập nốt: rải (từng nốt từ thấp lên) rồi đánh cùng lúc. Người mới cần nghe rải trước
+// mới nhận ra hợp âm gồm những nốt nào; chỉ bấm từng phím thì không bao giờ nghe được cả khối.
+export function ChordPlayButtons({ notes, name, startOctave = 3 }: { notes: string[]; name?: string; startOctave?: number }) {
+  const sounding = soundingNotes(notes, startOctave);
+  const empty = sounding.length === 0;
+  const suffix = name ? ` ${name}` : "";
+  return <div className="flex flex-wrap gap-2" role="group" aria-label={name ? `Nghe ${name}` : "Nghe các nốt đã chọn"}>
+    <button type="button" className={buttonClass("secondary")} disabled={empty} onClick={() => void audioEngine.playArpeggio(sounding)}>
+      <span aria-hidden="true">▶</span> Nghe rải{suffix}
+    </button>
+    <button type="button" className={buttonClass("secondary")} disabled={empty} onClick={() => void audioEngine.playChord(sounding, "2n")}>
+      <span aria-hidden="true">▶</span> Nghe hợp âm{suffix}
+    </button>
+  </div>;
 }
 
 export function ProgressionAudio({

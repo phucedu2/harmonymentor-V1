@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as ui from "./lessonStyles";
 import { buttonClass } from "../ui/Button";
 import { api, type ApiError, type ChordInspection } from "../../api";
-import { NoteAudioButton } from "../music/AudioControls";
+import { ChordPlayButtons, NoteAudioButton } from "../music/AudioControls";
 import NotationStaff from "../music/NotationStaff";
 import VirtualPiano from "../music/VirtualPiano";
 import ChordInspector from "./ChordInspector";
@@ -152,6 +152,8 @@ export function TriadNotationExplorer({ root, onRootChange, prompt }: { root: st
         caption="Giữ nguyên root để nhìn rõ nốt thứ ba và thứ năm thay đổi như thế nào."
       />
       <VirtualPiano highlightedPitchClasses={triadOf(data, active).notes} showOctaveNumbers={false} />
+      {/* Phím chỉ tô màu, không tự kêu cả hợp âm: thêm nút nghe rải / cùng lúc cho hợp âm đang chọn. */}
+      <div className="mt-2"><ChordPlayButtons notes={pitchNames(triadOf(data, active))} name={triadOf(data, active).symbol} /></div>
     </>}
   </article>;
 }

@@ -59,6 +59,20 @@ class HarmonyAudioEngine {
     piano.triggerAttackRelease(notes, duration);
   }
 
+  // Rải hợp âm: phát lần lượt từng nốt rồi để chúng ngân chồng lên nhau, giống tay rải trên phím đàn,
+  // để người mới nghe rõ từng nốt trước khi nghe cả khối.
+  async playArpeggio(notes: string[], stepSeconds = 0.38) {
+    if (!notes.length) return;
+    await this.ensureStarted();
+    const piano = this.getPiano();
+    piano.releaseAll();
+    const start = this.tone!.now() + 0.02;
+    const tail = stepSeconds * notes.length + 0.6;
+    notes.forEach((note, index) => {
+      piano.triggerAttackRelease(note, tail - index * stepSeconds, start + index * stepSeconds);
+    });
+  }
+
   async playProgression(events: ProgressionEvent[], bpm = 80) {
     if (!events.length) return;
     await this.ensureStarted();
