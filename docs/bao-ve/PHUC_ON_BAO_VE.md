@@ -461,9 +461,8 @@ với overlap 0/24/48/96. Đoạn bài học 80–100 từ thì không chồng l
 đúng đoạn giảng trong bài. Máy chọn đoạn bằng từ chung có trọng số (từ hiếm như "Cmaj7" nặng hơn từ có ở mọi đoạn), không gọi
 AI, chạy lại ra cùng kết quả. Mở `services/learning_service.py: card_block`.
 
-**"Chuyển chatbot sang mô hình cục bộ thế nào?"** Admin › AI soạn bài có hai công tắc: Gemini và Mô hình cục bộ. Bật cái này
-thì cái kia tắt; tắt cả hai thì Tutor trả lời bằng câu soạn sẵn và Music Engine. Mô hình cục bộ là phần của anh Thắng; máy chủ
-chưa có thì công tắc bị khóa và ghi rõ lý do, không giả vờ chạy. Mở `core/tutor_engine.py`.
+**"Chuyển chatbot sang mô hình cục bộ thế nào?"** Trên web Admin không có công tắc chọn chatbot (em và nhóm chọn bỏ để demo gọn). Chọn mô hình
+cho AI Tutor bằng biến `TUTOR_LLM_PROVIDER` trong `.env`; mô hình cục bộ Qwen3-4B + QLoRA là phần của anh Thắng.
 
 ### 8.1 Công thức chấm điểm nhạc lý của tài liệu (độ lạc đề), từng bước
 

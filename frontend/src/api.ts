@@ -376,14 +376,8 @@ export type AiQualityRow = { prompt_version: string; drafts: number; published: 
 export type AiQuality = { versions: AiQualityRow[]; budget: AiBudget };
 export type AiDraftRow = { id: string; status: string; title: string | null; questions: number; flags: number; review_flags?: number; published_lesson_id: string | null; lesson_hidden?: boolean | null; created_at: string };
 
-export type TutorEngine = "gemini" | "local" | "off";
-export type AiStatus = { enabled: boolean; env_ready: boolean; switch_on: boolean; tutor_engine: TutorEngine;
-  gemini_ready: boolean; local_ready: boolean; local_reason: string };
-
 export const api = {
-  aiStatus: () => apiCall<AiStatus>("/admin/ai/status"),
-  adminSetTutorEngine: (engine: TutorEngine) =>
-    apiCall<{ tutor_engine: TutorEngine }>("/admin/ai/tutor-engine", { method: "PUT", body: JSON.stringify({ engine }) }),
+  aiStatus: () => apiCall<{ enabled: boolean; env_ready: boolean; switch_on: boolean }>("/admin/ai/status"),
   aiQuality: () => apiCall<AiQuality>("/admin/ai/quality"),
   adminSetAiSwitch: (on: boolean) =>
     apiCall<{ switch_on: boolean; env_ready: boolean }>("/admin/ai/switch", { method: "PUT", body: JSON.stringify({ on }) }),

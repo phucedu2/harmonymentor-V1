@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-import os
-
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
@@ -21,7 +19,6 @@ from ..db.models import User
 from ..db.session import get_db
 from ..services import ai_tutor_service as ts
 
-from ..core import tutor_engine
 from ..core.ai_switch import switch_on
 router = APIRouter(prefix="/api/v1/chat", tags=["ai-tutor"])
 
@@ -60,15 +57,6 @@ def provider_dep() -> LLMProvider | None:
     """Tách thành dependency để test thay bằng FakeProvider, không gọi mạng. Công tắc AI tắt (ADR-036) → None."""
     if not switch_on():
         return None
-    # Góp ý thầy 04/12/2026: Admin chọn Gemini hay mô hình cục bộ (Thắng) cho Tutor; "off" = chỉ luật dự phòng.
-    engine = tutor_engine.current()
-    if engine == "off" or not settings.ai_enabled:
-        return None
-    if engine == "local":
-        key = ("local", os.getenv("LOCAL_QLORA_ADAPTER_DIR", ""), os.getenv("LOCAL_QLORA_SNAPSHOT_ROOT", ""))
-        if key not in _provider_cache:
-            _provider_cache[key] = tutor_engine.local_provider(settings.ai_timeout_seconds)
-        return _provider_cache[key]
     key = (settings.ai_enabled, bool(settings.gemini_api_key), settings.gemini_model, settings.gemini_fallback_model)
     if key not in _provider_cache:
         _provider_cache[key] = get_provider(settings)

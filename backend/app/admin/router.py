@@ -19,7 +19,7 @@ from ..db.models import AdminAuditLog, Attempt, LessonProgress, User
 from ..db.session import SessionLocal, get_db
 from ..ai.tutor.llm import LLMProvider, get_provider
 from ..core.ai_config import relevance_config
-from ..core import ai_switch, tutor_engine
+from ..core import ai_switch
 from ..core.config import settings
 from ..db.models import SourceDocument
 from . import ai_job, ai_service, card_admin, content_import, content_service, example_blocks, lesson_admin, question_templates, skill_admin, stats_service
@@ -488,38 +488,8 @@ def ai_quality(db: Session = Depends(get_db)):
 @router.get("/ai/status")
 def ai_status(provider: LLMProvider | None = Depends(draft_provider_dep)):
     # ADR-036: env_ready = .env có AI_ENABLED + khóa; switch_on = công tắc Quản trị viên. AI chạy khi cả hai cùng bật.
-    local_ok, local_reason = tutor_engine.local_status()
     return {"enabled": provider is not None, "env_ready": bool(settings.ai_enabled and settings.gemini_api_key),
-            "switch_on": ai_switch.switch_on(), "tutor_engine": tutor_engine.current(),
-            "gemini_ready": bool(settings.ai_enabled and settings.gemini_api_key),
-            "local_ready": bool(settings.ai_enabled and local_ok),
-            "local_reason": local_reason if settings.ai_enabled else "Máy chủ chưa bật AI_ENABLED=true trong .env."}
-
-
-class TutorEngineIn(BaseModel):
-    engine: str
-
-
-@router.put("/ai/tutor-engine")
-def set_tutor_engine(body: TutorEngineIn, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    """Hai công tắc "Gemini" và "Mô hình cục bộ" cho AI Tutor (góp ý thầy 04/12/2026, Phúc 10B). Loại trừ nhau; "off" = cả hai tắt.
-    Không cho chọn mô hình cục bộ khi máy chủ chưa có code hoặc đường dẫn mô hình: tránh công tắc "bật" mà không có gì chạy."""
-    from ..db.models import AppSetting
-    if body.engine not in tutor_engine.ENGINES:
-        raise _wrap(AdminContentError("TUTOR_ENGINE_INVALID", "Chỉ chọn được Gemini, mô hình cục bộ hoặc tắt.", 400))
-    if body.engine == "local":
-        ok, reason = tutor_engine.local_status()
-        if not ok:
-            raise _wrap(AdminContentError("LOCAL_MODEL_UNAVAILABLE", reason, 409))
-    row = db.get(AppSetting, tutor_engine.SETTING_KEY)
-    if row is None:
-        row = AppSetting(key=tutor_engine.SETTING_KEY, value={})
-        db.add(row)
-    row.value, row.updated_by = {"engine": body.engine}, admin.id
-    content_service.audit(db, admin, f"ai.tutor_engine.{body.engine}", "setting", tutor_engine.SETTING_KEY)
-    db.commit()
-    tutor_engine.reset_cache()
-    return {"tutor_engine": body.engine}
+            "switch_on": ai_switch.switch_on()}
 
 
 class AiSwitchIn(BaseModel):

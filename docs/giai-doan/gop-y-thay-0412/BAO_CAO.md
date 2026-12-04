@@ -1,4 +1,4 @@
-# Góp ý thầy 04/12/2026: AI soạn bài, thẻ ghi nhớ, công tắc chatbot
+# Góp ý thầy 04/12/2026: AI soạn bài, thẻ ghi nhớ, overlap
 
 Nguồn: một file ghi âm 17 phút, chép lời tự động (`PHAN_TICH_GOP_Y.md` có bảng đối chiếu từng ý). Phúc trả lời 11 câu làm rõ
 ngày 04/12/2026: 2A (sửa code rồi viết tài liệu), 3A, 4A, 5A, 6B, 7A, 8A, 9A, 10B, 11A. Đối chiếu nhánh `phuc-music` tại `d4d77b0`.
@@ -11,7 +11,7 @@ ngày 04/12/2026: 2A (sửa code rồi viết tài liệu), 3A, 4A, 5A, 6B, 7A, 
 | Đọc 3 trang đầu, lạc đề thì loại cả cuốn | Xem nhanh 3 trang nội dung đầu (bỏ bìa, lời cảm ơn; giữ mục lục, lời nói đầu) | `admin/relevance/gate.py`, `admin/ai_job.py` |
 | Ngưỡng phải có lý do, không theo cảm giác | Bộ 68 tài liệu có nhãn + script chọn ngưỡng theo lề lớn nhất → 0,38 / 0,62 | `app/eval/hieu_chinh_cong.py`, `eval/cong_nhac_ly/`, ADR-047 |
 | Thẻ chưa nhớ cần chỗ bổ sung kiến thức | Hết lượt: liệt kê thẻ chưa nhớ + đáp án + nút "Xem lại kiến thức" mở đúng đoạn giảng | `services/learning_service.py` (`card_block`), `FlashcardDeck.tsx` |
-| Chatbot có 2 lựa chọn: Gemini hoặc mô hình cục bộ | Hai công tắc trong Admin › AI soạn bài, loại trừ nhau; tắt cả hai = luật dự phòng | `core/tutor_engine.py`, `api/ai_tutor.py`, `admin/router.py`, `AiDraftTab.tsx` |
+| Chatbot có 2 lựa chọn: Gemini hoặc mô hình cục bộ | **Đã làm rồi bỏ** theo quyết định của Phúc (04/12, tối): không có công tắc chatbot trên web; Tutor theo `TUTOR_LLM_PROVIDER` trong `.env` như trước | (không còn) |
 | Overlap dùng để làm gì | Mục 3 dưới đây + mục mới trong tài liệu ôn bảo vệ | `docs/bao-ve/PHUC_ON_BAO_VE.md` |
 
 Không làm (Phúc chọn 11A): micro luyện "nguyên bài" (mục 5).
@@ -62,17 +62,14 @@ thật: chọn theo thông lệ; cách đo là chạy bộ câu hỏi chuẩn v�
 **Đoạn bài học (80–100 từ) không chồng lấn:** khối lý thuyết đã viết gọn mỗi khối một ý, nên cắt theo câu là đủ. Chồng lấn
 chỉ dùng cho tài liệu thô (sách, PDF) nạp vào kho tham khảo. Xem thêm `docs/giai-doan/gop-y-thay-0212/LUONG_TAI_LIEU_QDRANT.md` mục 2.
 
-## 4. Thẻ chưa nhớ và công tắc chatbot
+## 4. Thẻ chưa nhớ và chatbot
 
 - **Thẻ chưa nhớ.** Mỗi thẻ được gắn với khối giảng gần nhất trong bài (từ chung có trọng số IDF, chỉ xét khối lý thuyết,
   thuật ngữ, khuông nhạc, khám phá; bỏ checkpoint, tóm tắt, khối nháp). Ví dụ: "Dựng hợp âm Cmaj7" → L02-B05 "Giải mã maj7, m7,
   7, ø7"; "Dựng hợp âm F trưởng" → L01-B08 "Hợp âm ba nốt". Không tìm được thì mở đầu bài, không đoán. Vẫn không đổi lịch ôn
   Leitner. Ảnh: `docs/minh-chung/anh/gop-y-0412/`.
-- **Công tắc chatbot.** Ba trạng thái lưu ở `app_settings.tutor_engine`: gemini, local, off. Chỉ áp cho AI Tutor; AI soạn bài
-  luôn dùng Gemini. Công tắc AI toàn hệ thống vẫn đứng trên. Mô hình cục bộ (Qwen3-4B + QLoRA) là phần của Thắng ở PR #90,
-  **chưa có trong `phuc-music`**: công tắc hiện bị khóa và ghi "Máy chủ chưa cài phần chạy mô hình cục bộ". Khi PR #90 gộp và
-  `.env` có `LOCAL_QLORA_ADAPTER_DIR`, `LOCAL_QLORA_SNAPSHOT_ROOT`, công tắc tự mở. `TUTOR_LLM_PROVIDER` của Thắng vẫn là mặc
-  định khi Admin chưa chọn.
+- **Chatbot.** Phúc chọn bỏ cả hai công tắc Gemini / mô hình cục bộ. Chọn mô hình cho AI Tutor vẫn làm bằng `TUTOR_LLM_PROVIDER` trong `.env` (phần
+  của Thắng, PR #90). Bản code công tắc đã gỡ khỏi PR này, không còn `tutor_engine.py`.
 
 ## 5. Hướng phát triển (không làm lần này)
 

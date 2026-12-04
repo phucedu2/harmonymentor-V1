@@ -3,7 +3,7 @@
 // [BV] Vào → ra: file/chữ dán + nguồn + tick quyền dùng → /admin/ai/*; hiện bản nháp có cờ "Cần duyệt", "Engine đã kiểm".
 // [BV] Thầy hỏi "AI có tự đăng bài không?" → không: Admin phải tick duyệt câu + đối chiếu cờ, bấm Xuất bản (bài ẩn), rồi bấm Hiện.
 import { useEffect, useState, type FormEvent } from "react";
-import { api, type AiBudget, type AiDocument, type AiDraft, type AiDraftRow, type AiFlag, type AiJob, type AiQuality, type AiQuestion, type AiQuestionKind, type AiStatus, type TutorEngine } from "../../api";
+import { api, type AiBudget, type AiDocument, type AiDraft, type AiDraftRow, type AiFlag, type AiJob, type AiQuality, type AiQuestion, type AiQuestionKind } from "../../api";
 import { useSkillName } from "./skillNames";
 import { ratePct as pct, remapAfterBlockRemoved, unackedCount } from "../../lib/aiDraftReview";
 import { Button } from "../ui/Button";
@@ -305,39 +305,9 @@ function JobPanel({ job, busy, onResume, onCancel, onOpen }: {
   </div>;
 }
 
-function EngineSwitch({ label, hint, on, disabled, busy, onToggle }: { label: string; hint: string; on: boolean; disabled: boolean; busy: boolean; onToggle: () => void }) {
-  return <div className="flex items-start justify-between gap-3 rounded-lg border border-line p-3">
-    <span className="grid gap-0.5"><span className="font-semibold">{label}</span><span className="text-xs text-muted">{hint}</span></span>
-    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled || busy} onClick={onToggle}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${on ? "bg-primary" : "bg-line"}`}>
-      <span className={`absolute top-1 size-5 rounded-full bg-surface shadow transition-all ${on ? "left-6" : "left-1"}`} />
-    </button>
-  </div>;
-}
-
-/** Chọn "bộ não" cho AI Tutor: Gemini hoặc mô hình cục bộ của Thắng. Chỉ một cái bật; tắt cả hai thì Tutor trả lời bằng luật. */
-function TutorEngineCard({ ai, busyKey, onPick }: { ai: AiStatus; busyKey: string | null; onPick: (e: TutorEngine) => void }) {
-  const engine = ai.tutor_engine;
-  return <Card className="grid gap-2 p-3">
-    <CardTitle>Mô hình trả lời của AI Tutor</CardTitle>
-    <p className="text-sm text-muted">Bật một công tắc thì công tắc kia tự tắt. Tắt cả hai thì AI Tutor chỉ trả lời bằng câu soạn sẵn và Music Engine. AI soạn bài luôn dùng Gemini.</p>
-    <div className="grid gap-2 sm:grid-cols-2">
-      <EngineSwitch label="Gemini (Google)" on={engine === "gemini"} busy={busyKey === "engine-gemini" || busyKey === "engine-off"}
-        disabled={!ai.gemini_ready && engine !== "gemini"}
-        hint={ai.gemini_ready ? "Gọi qua mạng, tính vào hạn mức lượt Gemini mỗi ngày." : "Máy chủ chưa có AI_ENABLED=true hoặc khóa Gemini trong .env."}
-        onToggle={() => onPick(engine === "gemini" ? "off" : "gemini")} />
-      <EngineSwitch label="Mô hình cục bộ (Qwen3-4B + QLoRA)" on={engine === "local"} busy={busyKey === "engine-local" || busyKey === "engine-off"}
-        disabled={!ai.local_ready && engine !== "local"}
-        hint={ai.local_ready ? "Chạy trên máy nhóm, không gửi câu hỏi ra ngoài; cần GPU nên trả lời chậm hơn." : ai.local_reason}
-        onToggle={() => onPick(engine === "local" ? "off" : "local")} />
-    </div>
-    {!ai.switch_on && <p className="text-sm text-muted">Công tắc AI toàn hệ thống đang tắt nên AI Tutor chưa gọi mô hình nào.</p>}
-  </Card>;
-}
-
 export default function AiDraftTab() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [ai, setAi] = useState<AiStatus | null>(null);
+  const [ai, setAi] = useState<{ env_ready: boolean; switch_on: boolean } | null>(null);
   const [docs, setDocs] = useState<AiDocument[]>([]);
   const [drafts, setDrafts] = useState<AiDraftRow[]>([]);
   const [jobs, setJobs] = useState<AiJob[]>([]);
@@ -367,13 +337,6 @@ export default function AiDraftTab() {
     setBusyKey("switch");
     try { await api.adminSetAiSwitch(!ai.switch_on); await loadStatus(); }
     catch (e) { setMsg((e as { message?: string }).message ?? "Không đổi được công tắc AI."); }
-    finally { setBusyKey(null); }
-  };
-  // Góp ý thầy 04/12/2026 (Phúc 10B): hai công tắc chọn mô hình cho AI Tutor, loại trừ nhau; tắt cả hai = luật dự phòng.
-  const pickEngine = async (engine: TutorEngine) => {
-    setBusyKey(`engine-${engine}`);
-    try { await api.adminSetTutorEngine(engine); await loadStatus(); }
-    catch (e) { setMsg((e as { message?: string }).message ?? "Không đổi được mô hình của AI Tutor."); }
     finally { setBusyKey(null); }
   };
   // Việc đang chạy nền: hỏi tiến độ mỗi 3 giây; xong thì tải lại danh sách bản nháp.
@@ -425,7 +388,6 @@ export default function AiDraftTab() {
         {!ai.env_ready && <span className="text-muted"> · máy chủ chưa có <code>AI_ENABLED=true</code> hoặc khóa Gemini trong .env, bật công tắc cũng chưa có AI</span>}</p>
       <Button variant="secondary" loading={busyKey === "switch"} onClick={flipSwitch}>{ai.switch_on ? "Tắt AI" : "Bật AI"}</Button>
     </Card>}
-    {ai && <TutorEngineCard ai={ai} busyKey={busyKey} onPick={pickEngine} />}
     {!enabled && <p role="status" className="rounded-lg border border-line p-3 text-sm">Tính năng AI đang tắt ({ai && !ai.switch_on ? "Quản trị viên đã tắt công tắc" : <>chưa bật <code>AI_ENABLED</code> hoặc chưa có khóa Gemini</>}). Bạn vẫn xem được các bản nháp cũ.</p>}
     <Card className="p-4">
       <CardTitle>Tải tài liệu nhạc lý</CardTitle>
