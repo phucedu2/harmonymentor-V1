@@ -25,6 +25,9 @@
 - Tài khoản mô phỏng không có email nên không đổi được (404), giống luật khóa tài khoản.
 
 ### 2. Công tắc AI trong CSDL (8A)
+
+> Đã bỏ ngày 04/12/2026, xem ADR-048: bật/tắt AI chỉ bằng `.env`.
+
 - Bảng mới `app_settings(key, value JSON, updated_by, updated_at)`, khóa `ai_enabled` = `{"on": bool}`. Migration `e9f0a1b2c3d4`.
 - AI chỉ chạy khi cả hai điều kiện đúng: `.env` sẵn sàng (`AI_ENABLED=true` và có khóa Gemini) **và** công tắc đang bật.
 - **Khóa API chỉ nằm trong `.env`**, không bao giờ lưu CSDL hay trả về qua API.

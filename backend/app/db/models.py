@@ -719,8 +719,8 @@ class AiSummaryJob(Base):
 
 
 class AppSetting(Base):
-    """Cài đặt hệ thống Quản trị viên đổi qua web (ADR-036). Hiện chỉ có công tắc AI: tắt thì không gọi Gemini dù .env
-    có khóa. Khóa API KHÔNG lưu ở đây, chỉ ở .env (Phúc 8A)."""
+    """Cài đặt hệ thống (ADR-036). Dòng `ai_enabled` của công tắc AI cũ không còn được đọc (ADR-048: bật/tắt AI chỉ
+    bằng .env); giữ bảng để không phải viết migration. Khóa API KHÔNG lưu ở đây, chỉ ở .env."""
 
     __tablename__ = "app_settings"
 

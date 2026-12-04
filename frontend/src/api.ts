@@ -377,10 +377,8 @@ export type AiQuality = { versions: AiQualityRow[]; budget: AiBudget };
 export type AiDraftRow = { id: string; status: string; title: string | null; questions: number; flags: number; review_flags?: number; published_lesson_id: string | null; lesson_hidden?: boolean | null; created_at: string };
 
 export const api = {
-  aiStatus: () => apiCall<{ enabled: boolean; env_ready: boolean; switch_on: boolean }>("/admin/ai/status"),
+  aiStatus: () => apiCall<{ enabled: boolean; env_ready: boolean }>("/admin/ai/status"),
   aiQuality: () => apiCall<AiQuality>("/admin/ai/quality"),
-  adminSetAiSwitch: (on: boolean) =>
-    apiCall<{ switch_on: boolean; env_ready: boolean }>("/admin/ai/switch", { method: "PUT", body: JSON.stringify({ on }) }),
   aiDocuments: () => apiCall<AiDocument[]>("/admin/ai/documents"),
   aiUpload: (file: File, sourceTitle: string, sourceNote: string, consent: boolean) => {
     const form = new FormData();
