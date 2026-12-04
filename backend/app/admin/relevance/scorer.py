@@ -16,7 +16,7 @@ from typing import Protocol, Sequence
 from ...ai.embedder import Embedder
 from ...core.ai_config import RelevanceConfig, relevance_config
 from .anchors import ANCHORS
-from .lexicon import count_hits
+from .lexicon import MIN_STRONG, count_hits, hit_detail
 
 WINDOW_CHARS = 1200
 MAX_WINDOWS = 4
@@ -87,6 +87,12 @@ class HybridScorer:
         lex = lexicon_score(text, self.cfg)
         if self.embedder is None:
             return Score(lex, lex, None, {"scorer": "lexicon", "note": "chưa có mô hình nhúng, chỉ dùng từ vựng"})
+        strong = hit_detail(text)["strong"]
+        if strong < MIN_STRONG:
+            # Không có một từ nhạc lý đặc trưng nào thì KHÔNG cộng điểm nghĩa (ADR-047, góp ý thầy 04/12/2026).
+            # Vì sao: e5 bị nén, văn bản học thuật bất kỳ (đại số, ma trận) cũng gần câu neo nhạc lý; tài liệu đại số từng
+            # đạt 0,598 chỉ nhờ phần nhúng. Nhúng chỉ được XÁC NHẬN đoạn đã có từ nhạc lý, không được tự tạo ra điểm.
+            return Score(lex, lex, None, {"scorer": "hybrid", "note": "không có từ nhạc lý đặc trưng, bỏ phần nhúng"})
         emb = self.embedding_score(text)
         w = self.cfg.lexicon_weight
         return Score(w * lex + (1 - w) * emb, lex, emb, {"scorer": "hybrid"})

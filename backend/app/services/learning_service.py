@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -336,6 +338,52 @@ def learned_flashcards(db: Session, user_id: str) -> dict:
         out.append({
             "lesson_id": lesson.id, "order": orders[lesson.id], "title": lesson.title,
             "status": "completed" if status == "completed" else "started",
-            "cards": [{"id": r.id, "mode": r.mode, "front": r.front, "back": r.back} for r in cards],
+            "cards": [{"id": r.id, "mode": r.mode, "front": r.front, "back": r.back,
+                       "block_id": card_block(r.front + " " + r.back, lesson.blocks)} for r in cards],
         })
     return {"lessons": out}
+
+
+# Khối dạy kiến thức (lý thuyết, bảng thuật ngữ, khuông nhạc, khám phá tương tác). Bỏ checkpoint, tóm tắt, nghe, sáng tác:
+# người chưa nhớ cần đọc lại chỗ GIẢNG, không phải bảng tóm tắt hay câu hỏi.
+_STUDY_BLOCKS = {"theory", "glossary", "notation", "key_overview", "interactive", "progression"}
+
+
+def _texts(value) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [t for x in value for t in _texts(x)]
+    if isinstance(value, dict):
+        return [t for k, x in value.items() if k not in ("status", "exercise_id") for t in _texts(x)]
+    return []
+
+
+def _study_block(block) -> bool:
+    payload = block.payload or {}
+    if payload.get("status"):                 # khối nháp chờ Đạt duyệt: không đưa người học tới
+        return False
+    return block.block_type in _STUDY_BLOCKS or str(block.block_type).endswith("_explorer")
+
+
+def card_block(card_text: str, blocks) -> str | None:
+    """Khối kiến thức trong bài giảng gần nhất với thẻ (góp ý thầy 04/12/2026: thẻ chưa nhớ cần chỗ bổ sung kiến thức).
+
+    Chấm bằng từ chung có trọng số IDF trong phạm vi một bài (từ hiếm như "Cmaj7", "nửa cung" nặng hơn từ có ở mọi khối).
+    Tất định, không gọi AI. Không khối nào có từ chung thì trả None: giao diện mở đầu bài thay vì đoán bừa."""
+    from ..ai.tutor.bm25 import tokenize
+
+    docs = [(b.id, set(tokenize(" ".join(_texts(b.payload or {}))))) for b in sorted(blocks, key=lambda x: x.position)
+            if _study_block(b)]
+    docs = [(i, toks) for i, toks in docs if toks]
+    query = set(tokenize(card_text))
+    if not docs or not query:
+        return None
+    n = len(docs)
+    df = {t: sum(t in toks for _, toks in docs) for t in query}
+    best_id, best = None, 0.0
+    for block_id, toks in docs:
+        score = sum(math.log(1 + n / df[t]) for t in query & toks)
+        if score > best:          # bằng điểm thì giữ khối đứng trước: chỗ khái niệm được giảng lần đầu
+            best_id, best = block_id, score
+    return best_id

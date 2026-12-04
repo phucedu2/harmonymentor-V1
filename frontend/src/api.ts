@@ -49,7 +49,7 @@ export type LessonExercise = {
 };
 // Thẻ ghi nhớ tổng hợp ở Luyện tập (góp ý thầy 02/12/2026): chỉ bài đã mở/hoàn thành, không đổi lịch ôn.
 export type FlashcardDeck = { lessons: { lesson_id: string; order: number; title: string; status: "started" | "completed";
-  cards: { id: string; mode: string; front: string; back: string }[] }[] };
+  cards: { id: string; mode: string; front: string; back: string; block_id: string | null }[] }[] };
 export type ReviewItem = { id: string; mode: string; front: string; back: string; skill_id: string };
 export type SourceRef = { source_id: string; title: string; author?: string | null; locator: string; note?: string | null; url?: string | null };
 export type LessonDetail = LessonSummary & {

@@ -70,6 +70,8 @@ _SKIP_HEAD = [
     ("mục lục", "mục lục"), ("muc luc", "mục lục"), ("table of contents", "mục lục"), ("contents", "mục lục"),
     ("lời nói đầu", "lời nói đầu"), ("loi noi dau", "lời nói đầu"), ("lời giới thiệu", "lời nói đầu"), ("preface", "lời nói đầu"),
     ("lời cảm ơn", "lời cảm ơn"), ("acknowledg", "lời cảm ơn"),
+    ("về tác giả", "giới thiệu tác giả"), ("giới thiệu tác giả", "giới thiệu tác giả"), ("ve tac gia", "giới thiệu tác giả"),
+    ("about the author", "giới thiệu tác giả"),
     ("tài liệu tham khảo", "tài liệu tham khảo"), ("tai lieu tham khao", "tài liệu tham khảo"), ("references", "tài liệu tham khảo"),
     ("bibliography", "tài liệu tham khảo"), ("chỉ mục", "chỉ mục"), ("index", "chỉ mục"),
 ]

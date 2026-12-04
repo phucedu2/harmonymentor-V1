@@ -4,7 +4,11 @@ import { Button, ButtonLink } from "../ui/Button";
 import { Badge, Card, ProgressBar } from "../ui/Page";
 import { REVIEW_MODE_LABELS } from "./LessonRunner";
 
-type DeckCard = Deck["lessons"][number]["cards"][number] & { lessonTitle: string };
+type DeckCard = Deck["lessons"][number]["cards"][number] & { lessonTitle: string; lessonId: string };
+
+/** Đường tới đúng đoạn giảng trong bài (cùng dạng link trích dẫn của AI Tutor). */
+export const studyLink = (c: Pick<DeckCard, "lessonId" | "block_id">) =>
+  `/app/hoc?bai=${encodeURIComponent(c.lessonId)}${c.block_id ? `&khoi=${encodeURIComponent(c.block_id)}` : ""}`;
 
 const shuffle = <T,>(xs: T[]) => {
   const a = [...xs];
@@ -28,7 +32,7 @@ export default function FlashcardDeck() {
 
   const pool = useMemo<DeckCard[]>(() => (deck?.lessons ?? [])
     .filter((l) => lesson === "all" || l.lesson_id === lesson)
-    .flatMap((l) => l.cards.map((c) => ({ ...c, lessonTitle: `Bài ${l.order}. ${l.title}` }))), [deck, lesson]);
+    .flatMap((l) => l.cards.map((c) => ({ ...c, lessonId: l.lesson_id, lessonTitle: `Bài ${l.order}. ${l.title}` }))), [deck, lesson]);
 
   const start = (cards: DeckCard[]) => { setQueue(shuffle(cards)); setIndex(0); setRevealed(false); setMissed([]); setKnown(0); };
   useEffect(() => start(pool), [pool]);
@@ -58,6 +62,16 @@ export default function FlashcardDeck() {
     <ProgressBar value={queue.length ? Math.round(Math.min(index, queue.length) / queue.length * 100) : 0} label={`Đã xem ${Math.min(index, queue.length)}/${queue.length} thẻ`} />
     {done ? <Card className="grid gap-2 p-4" aria-live="polite">
       <p className="font-semibold">Xong lượt này: nhớ {known}/{queue.length} thẻ.</p>
+      {missed.length > 0 && <div className="grid gap-2">
+        {/* Góp ý thầy 04/12/2026: thẻ chưa nhớ phải chỉ ra phần kiến thức còn thiếu và dẫn về đúng chỗ giảng trong bài. */}
+        <p className="text-sm">Bạn còn {missed.length} thẻ chưa nhớ. Đọc lại phần kiến thức của từng thẻ rồi ôn lại:</p>
+        <ul className="grid gap-2" aria-label="Bổ sung kiến thức cho thẻ chưa nhớ">
+          {missed.map((c) => <li key={c.id} className="grid gap-1 rounded-lg border border-line bg-bg p-3 sm:grid-cols-[1fr_auto] sm:items-center">
+            <span className="text-sm"><b>{c.front}</b><span className="block text-muted">Đáp án: {c.back} · {c.lessonTitle}</span></span>
+            <ButtonLink to={studyLink(c)} variant="secondary" className="justify-self-start">Xem lại kiến thức</ButtonLink>
+          </li>)}
+        </ul>
+      </div>}
       <div className="flex flex-wrap gap-2">
         {missed.length > 0 && <Button onClick={() => start(missed)}>Ôn lại {missed.length} thẻ chưa nhớ</Button>}
         <Button variant={missed.length ? "ghost" : "primary"} onClick={() => start(pool)}>Xáo lại cả bộ</Button>

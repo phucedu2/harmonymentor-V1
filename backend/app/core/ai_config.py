@@ -22,9 +22,12 @@ def _i(name: str, default: int) -> int:
 class RelevanceConfig:
     """Cổng nhạc lý cho tài liệu Admin tải lên (T1)."""
 
-    # Dưới LOW: từ chối. Từ LOW tới dưới HIGH: chờ Admin duyệt. Từ HIGH trở lên: nhận. Giá trị ban đầu, hiệu chỉnh sau.
-    low: float = field(default_factory=lambda: _f("RELEVANCE_LOW", 0.35))
-    high: float = field(default_factory=lambda: _f("RELEVANCE_HIGH", 0.60))
+    # Dưới LOW: từ chối. Từ LOW tới dưới HIGH: chờ Admin duyệt. Từ HIGH trở lên: nhận.
+    # 0,38 và 0,62 là kết quả ĐO, không phải cảm giác (ADR-047): `python -m app.eval.hieu_chinh_cong` trên 68 tài liệu có nhãn,
+    # LOW = điểm giữa (lạc đề cao nhất 0,00, nhạc lý thấp nhất 0,753); HIGH = điểm giữa (không-nhạc-lý cao nhất 0,492,
+    # nhạc lý kế tiếp 0,753). Đổi bộ chấm hoặc bộ tài liệu thì chạy lại script; test_adr047 bắt lệch.
+    low: float = field(default_factory=lambda: _f("RELEVANCE_LOW", 0.38))
+    high: float = field(default_factory=lambda: _f("RELEVANCE_HIGH", 0.62))
     # "hybrid" = từ vựng nhạc lý + nhúng so với câu neo; "lexicon" = chỉ từ vựng (không cần mô hình); G6 thêm "classifier".
     scorer: str = field(default_factory=lambda: os.getenv("RELEVANCE_SCORER", "hybrid"))
     # Khi scorer = "classifier" (G6, bộ phân loại tự huấn luyện): auto = mô hình tốt nhất ghi trong manifest mà máy đang dùng được;
