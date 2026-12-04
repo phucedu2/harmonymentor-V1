@@ -1,4 +1,5 @@
-# [BV] File này: quyết định cuối của cổng nhạc lý: điểm < 0,35 từ chối, 0,35–0,60 chờ Admin duyệt, ≥ 0,60 nhận.
+# [BV] File này: quyết định cuối của cổng nhạc lý: điểm < 0,38 từ chối, 0,38–0,62 chờ Admin duyệt, ≥ 0,62 nhận (ADR-045).
+# [BV] Tài liệu dài hơn 3 trang nội dung: xem nhanh 3 trang đầu (kể cả mục lục) trước; lạc đề thì từ chối luôn cả tệp.
 # [BV] Ai gọi: ai_service._gate (tải file hoặc dán chữ).
 # [BV] Vào → ra: chữ đã trích → GateResult (trạng thái, điểm, lý do tiếng Việt).
 # [BV] Thầy hỏi "tải tài liệu đại số lên thì sao?" → điểm nhạc lý thấp → từ chối hoặc vào hàng chờ duyệt, không tới Gemini.
@@ -28,7 +29,7 @@ class GateResult:
     detail: dict[str, Any] = field(default_factory=dict)
 
 
-# [BV] Hai ngưỡng RELEVANCE_LOW = 0,35 và RELEVANCE_HIGH = 0,60 (core/ai_config.py, đổi được trong .env).
+# [BV] Hai ngưỡng RELEVANCE_LOW = 0,38 và RELEVANCE_HIGH = 0,62 đo bằng app/eval/hieu_chinh_cong.py (lý do: ADR-045).
 def decide(score: float, cfg: RelevanceConfig) -> str:
     if score < cfg.low:
         return REJECTED
@@ -36,6 +37,17 @@ def decide(score: float, cfg: RelevanceConfig) -> str:
 
 
 MAX_SCORED_CHUNKS = 150     # quá số đoạn này thì chấm theo trang để giữ thời gian xử lý
+QUICK_PAGES = 3             # bước xem nhanh: số trang nội dung đầu (kể cả mục lục, lời nói đầu) đọc trước (góp ý thầy 04/12)
+# Trang không mang nội dung chuyên môn: không tính vào điểm (kéo điểm sách nhạc lý xuống vô cớ). Mục lục và lời nói đầu
+# VẪN tính vì chúng cho biết cả cuốn nói về gì.
+NOT_CONTENT = {"trang bìa", "lời cảm ơn", "giới thiệu tác giả", "tài liệu tham khảo", "chỉ mục", "trang trống hoặc không có chữ"}
+
+
+def content_pages(pages: list[str]) -> list[int]:
+    """Chỉ số các trang có nội dung (bỏ bìa, lời cảm ơn, giới thiệu tác giả, tham khảo, chỉ mục, trang trống)."""
+    from ..ai_job import skip_reason      # nhập muộn: ai_job nhập ai_service, ai_service nhập file này
+
+    return [i for i, p in enumerate(pages) if p.strip() and skip_reason(i, p, set(), len(pages)) not in NOT_CONTENT]
 
 
 def chunk_page(page: str, target: int = 200) -> list[str]:
@@ -71,6 +83,18 @@ def _reason(status: str, score: float, cfg: RelevanceConfig, dropped: int, notes
     return " ".join([text, *notes])
 
 
+def _quick_look(non_empty: list[tuple[int, str]], scorer: RelevanceScorer, cfg: RelevanceConfig) -> tuple[float, list[int]] | None:
+    """Điểm của QUICK_PAGES trang nội dung đầu (trung bình theo độ dài). Tài liệu không dài hơn thế thì không cần xem nhanh."""
+    if len(non_empty) <= QUICK_PAGES:
+        return None
+    head = non_empty[:QUICK_PAGES]
+    parts = [(c, scorer.score(c).value) for _, p in head for c in chunk_page(p)]
+    weight = sum(len(c) for c, _ in parts)
+    if not weight:
+        return None
+    return sum(len(c) * v for c, v in parts) / weight, [i for i, _ in head]
+
+
 def evaluate(ex: Extracted, scorer: RelevanceScorer | None = None, cfg: RelevanceConfig | None = None) -> GateResult:
     cfg = cfg or relevance_config()
     scorer = scorer or default_scorer(cfg)
@@ -88,15 +112,34 @@ def evaluate(ex: Extracted, scorer: RelevanceScorer | None = None, cfg: Relevanc
 
     non_empty = [(i, p) for i, p in enumerate(pages) if p.strip()]
     total_chars = sum(len(p) for _, p in non_empty)
+    if not ex.music_native:
+        keep = set(content_pages(pages))
+        non_empty = [(i, p) for i, p in non_empty if i in keep] or non_empty
     if not ex.music_native and total_chars < cfg.min_chars:
         raise RelevanceError("TOO_SHORT", f"Chữ quá ngắn ({total_chars} ký tự) để đánh giá có liên quan nhạc lý hay không; cần ít nhất {cfg.min_chars} ký tự.")
 
+    notes_quick: dict[str, Any] = {}
     if ex.music_native:
         # MusicXML/MIDI tự nó là dữ liệu âm nhạc: không cần đoán từ chữ mô tả.
         score, lex, emb, dropped_chunks, dropped_pages = 1.0, 1.0, None, 0, []
         lex_mean = 1.0
         page_scores = {i: 1.0 for i, _ in non_empty}
     else:
+        quick = _quick_look(non_empty, scorer, cfg)
+        if quick is not None and quick[0] < cfg.low:
+            # Xem nhanh 3 trang nội dung đầu: lạc đề rõ thì từ chối cả tệp, không chấm các trang sau (ADR-045).
+            q_score, q_pages = quick
+            notes.append(f"Xem nhanh trang {', '.join(str(i + 1) for i in q_pages)}: điểm {round(q_score * 100)}/100, dưới ngưỡng "
+                         f"{round(cfg.low * 100)} nên không chấm các trang sau.")
+            detail = {"scorer": getattr(scorer, "name", "?"), "low": cfg.low, "high": cfg.high, "quick_score": round(q_score, 3),
+                      "quick_pages": [i + 1 for i in q_pages], "dropped_pages": [], "dropped_chunks": 0,
+                      "injection_lines_removed": removed, "notes": notes}
+            reason = (f"Các trang đầu của tài liệu (gồm mục lục, lời nói đầu nếu có) không nói về nhạc lý (điểm {round(q_score * 100)}/100, "
+                      f"ngưỡng tối thiểu {round(cfg.low * 100)}), nên từ chối cả tài liệu. Nếu chỉ một chương là nhạc lý, hãy dán riêng "
+                      "chữ của chương đó.")
+            return GateResult(REJECTED, round(q_score, 3), " ".join([reason, *notes[:-1]]), ex.kind, pages, detail)
+        if quick is not None:
+            notes_quick = {"quick_score": round(quick[0], 3), "quick_pages": [i + 1 for i in quick[1]]}
         chunked = {i: chunk_page(p) for i, p in non_empty}
         if sum(len(c) for c in chunked.values()) > MAX_SCORED_CHUNKS:      # tài liệu rất dài: chấm theo trang cho nhẹ
             chunked = {i: [p] for i, p in non_empty}
@@ -123,7 +166,8 @@ def evaluate(ex: Extracted, scorer: RelevanceScorer | None = None, cfg: Relevanc
                 dropped_pages.append(i + 1)
     detail = {"scorer": getattr(scorer, "name", "?") if not ex.music_native else "music-native",
               "low": cfg.low, "high": cfg.high, "lexicon": round(lex_mean, 3), "lexicon_floor": cfg.lexicon_floor, "page_scores": {str(i + 1): round(v, 3) for i, v in page_scores.items()},
-              "dropped_pages": dropped_pages, "dropped_chunks": dropped_chunks, "injection_lines_removed": removed, "notes": notes}
+              "dropped_pages": dropped_pages, "dropped_chunks": dropped_chunks, "injection_lines_removed": removed, "notes": notes,
+              **notes_quick}
     return GateResult(status, round(score, 3), _reason(status, score, cfg, dropped_chunks, notes), ex.kind, pages, detail)
 
 
