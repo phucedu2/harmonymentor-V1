@@ -802,7 +802,7 @@ Việc **tạm dừng** khi: hết lượt soạn bài trong ngày (`daily_limit
 
 **Lỗi khi tải tài liệu:** chưa tick cam kết bản quyền (`CONSENT_REQUIRED`), thiếu nguồn (`SOURCE_REQUIRED`), cổng nhạc lý chấm lạc đề (`OFF_TOPIC`, 422), AI đang tắt (`AI_DISABLED`, 503), quá 20 câu một bản nháp (`QUESTION_LIMIT`), AI trả sai định dạng JSON (`AI_BAD_FORMAT`, thử lại 1 lần).
 
-**Công tắc AI** (`PUT /admin/ai/switch`): Admin tắt AI soạn bài ngay trên web, không cần sửa `.env`. Tắt thì web vẫn chạy trọn vòng (nguyên tắc 3).
+**Bật/tắt AI** (ADR-048): không còn công tắc trên web; chỉ `AI_ENABLED` và khóa Gemini trong `.env`. Tắt thì web vẫn chạy trọn vòng (nguyên tắc 3).
 
 **Ghi chú [BV] mới trong code:** `ai\budget.py`, `ai\tutor\llm.py`, `ai\tutor\chunker.py`, `core\ai_config.py`, `rag\store.py`, và thêm dòng trong `admin\ai_job.py`, `admin\ai_review.py`, `admin\ai_service.py`.
 
