@@ -1,3 +1,7 @@
+# [BV] File này: lớp bọc Qdrant (cơ sở dữ liệu vector): tạo collection, nạp/ghi đè điểm, xóa theo bài, đếm, tìm theo cosine.
+# [BV] Ai gọi: rag/ingest.py (lệnh nạp), admin/ai_index.sync_lesson (bấm Hiện/Ẩn bài AI), services/ai_pipeline.qdrant_retrieve (AI Tutor).
+# [BV] Vào → ra: vector 384 số + payload (lesson_id, block_id, title, text) → collection "harmony_knowledge"; câu hỏi → các đoạn gần nghĩa nhất.
+# [BV] Thầy hỏi "nạp lại có bị trùng không?" → không: id điểm = uuid5(nguồn, vị trí, mã băm nội dung), cùng nội dung ra cùng id nên ghi đè.
 """Lớp mỏng quanh Qdrant: tạo collection, upsert idempotent, xóa theo nguồn, thống kê, tìm kiếm có bộ lọc và ngưỡng điểm."""
 
 from __future__ import annotations
@@ -72,6 +76,7 @@ class QdrantStore:
     def delete_source(self, source: str) -> None:
         self.client.delete(self.collection, points_selector=models.FilterSelector(filter=self._filter({"source": source})))
 
+    # [BV] Sửa hoặc ẩn bài AI → xóa hết điểm của bài trước, nên AI Tutor không trích đoạn cũ.
     def delete_lesson(self, source: str, lesson_id: str) -> None:
         """Gỡ mọi điểm của một bài (bài AI bị ẩn, hoặc trước khi nạp lại bài vừa hiện)."""
         self.client.delete(self.collection, points_selector=models.FilterSelector(
@@ -111,6 +116,7 @@ class QdrantStore:
             must.append(models.FieldCondition(key=k, match=match))
         return models.Filter(must=must) if must else None
 
+    # [BV] Lọc theo payload (ví dụ source=lessons) rồi lấy top_k điểm có cosine cao nhất, bỏ điểm dưới min_score.
     def search(self, vector: Sequence[float], *, top_k: int, min_score: float, filters: dict[str, str | Sequence[str]] | None = None) -> list[Hit]:
         res = self.client.query_points(self.collection, query=list(vector), limit=top_k, score_threshold=min_score,
                                        query_filter=self._filter(filters), with_payload=True)

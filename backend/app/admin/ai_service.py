@@ -727,6 +727,7 @@ def publish_draft(db: Session, admin: User, draft_id: str, acknowledge_engine_fl
         raise AdminContentError("DRAFT_INCOMPLETE", "Bài cần ít nhất 1 khối lý thuyết và 1 câu hỏi.")
     # [BV] Còn câu Engine không kiểm được mà chưa tick "Đã duyệt" → chặn xuất bản (409).
     pending = [i + 1 for i, q in enumerate(content["questions"]) if aq_needs_review(q) and not q.get("reviewed")]
+    # [BV] Còn câu Engine không kiểm được mà chưa ai duyệt → chặn xuất bản (QUESTIONS_NEED_REVIEW).
     if pending:
         # 4A: câu khái niệm Engine không kiểm được thì người phải duyệt từng câu trước khi người học thấy.
         raise AdminContentError("QUESTIONS_NEED_REVIEW", f"Còn {len(pending)} câu Engine không kiểm được chưa duyệt "
@@ -734,6 +735,7 @@ def publish_draft(db: Session, admin: User, draft_id: str, acknowledge_engine_fl
     doc = _doc(db, draft.document_id)
     flags = ai_review.review_flags(doc.pages, content, draft.page_from, draft.page_to)   # tính lại, không tin bản lưu
     open_flags = ai_review.unacknowledged(flags, content.get("acknowledged_flags", []))
+    # [BV] Kiểm lại cờ lúc xuất bản (tính lại, không tin bản lưu): còn cờ chưa đối chiếu thì chặn.
     if open_flags:
         raise AdminContentError("REVIEW_FLAGS", f"Còn {len(open_flags)} cờ chưa đối chiếu ({open_flags[0]['label'].lower()}, "
                                 f"{open_flags[0]['where']}). Đọc lại tài liệu gốc rồi tick “Đã đối chiếu” ở từng cờ.", 409)
@@ -760,6 +762,7 @@ def publish_draft(db: Session, admin: User, draft_id: str, acknowledge_engine_fl
     expansion = content.get("expansion") is True
     for pos, q in enumerate(content["questions"], start=1):
         item = aq.exercise_spec(f"{lesson_id}-Q{pos:02d}", q, work_id)
+        # [BV] Chỉ câu đã có người duyệt hoặc Engine kiểm khớp mới được cộng điểm thành thạo (mastery) cho học sinh.
         if expansion or not counts_for_mastery(q):
             # 8A: kiến thức mới chưa khớp kỹ năng nào. Vẫn chấm, nhưng không cộng mức thành thạo của kỹ năng gần nhất.
             # H3 (2A, 5A): chỉ câu đã có người duyệt hoặc Engine kiểm khớp đề và khớp kỹ năng mới cộng mastery.
