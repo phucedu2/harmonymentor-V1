@@ -161,15 +161,8 @@ COMPOSE_BLOCKS: dict[str, list[str]] = {
 # chỉ kiểm "nhận ra", thẻ này buộc người học tự nói lại. Dạng thẻ tự đánh giá (rubric + contains_any).
 # KHÔNG seed vào review_items (bảng này chưa có trạng thái nháp): chỉ hiện thành khối nháp để Đạt/Astra duyệt.
 # Duyệt xong thì chép nguyên mục vào review_items của bài trong curriculum_specs.py.
+# L01-F09: Đạt duyệt 05/12/2026 (Phúc báo trong thread), đã chuyển sang curriculum_specs. Còn L03-F09, L04-F09 nháp.
 DRAFT_REVIEW_ITEMS: dict[str, list[dict[str, Any]]] = {
-    "L01": [
-        f("L01-F09", "F# và Gb có thể là cùng một phím đàn. Vì sao vẫn phải chọn đúng một tên? Tự giải thích bằng lời của bạn, có ví dụ.",
-          "Cùng cao độ nhưng tên nốt do quãng và khung chữ cái quyết định. Ví dụ quãng 3 trưởng trên D phải là F# "
-          "(D–E–F là ba tên chữ cái); viết Gb thì thành quãng 4 giảm.",
-          "pitch.spelling", "recall", "rubric",
-          {"accepted": ["chữ cái", "chu cai", "quãng", "quang", "ngữ cảnh", "ngu canh", "spelling"]},
-          {"mode": "contains_any", "strip_accents": True}, [OMT_INTERVALS, FANK_FUND]),
-    ],
     "L03": [
         f("L03-F09", "Vì sao không gán chức năng (T, PD, D) chỉ bằng tên hợp âm? Giải thích bằng lời của bạn, có ví dụ.",
           "Chức năng phụ thuộc giọng và các hợp âm đứng trước, đứng sau. Ví dụ G là D (át) trong giọng C trưởng "

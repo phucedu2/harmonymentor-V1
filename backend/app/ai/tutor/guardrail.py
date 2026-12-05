@@ -172,6 +172,21 @@ def _compare_chord(text: str, start: int, claimed: str, engine_value: str | None
     return full
 
 
+def _not_a_chord_listing(text: str, start: int, claimed: str, engine_value: str | None) -> bool:
+    """Có phải "F# (D–E–F là ba tên chữ cái)" / "F#: D–F#–A" — tên nốt đứng trước dãy nốt nhưng không liệt kê hợp âm?
+
+    05/12/2026 (Phúc chốt 2A): người viết liệt kê nốt của một hợp âm luôn bắt đầu bằng nốt gốc. Dãy không mở đầu
+    bằng nốt gốc mà cũng không nói shell/guide tone/voicing thì không phải khẳng định hợp âm, nên không chấm.
+    Lỗi thật như "F#: F# A C" vẫn mở đầu bằng gốc nên vẫn bị Engine bắt."""
+    if engine_value is None:
+        return False
+    got = _norm_seq(claimed)
+    if not got or got[0] == engine_value.split()[0]:
+        return False
+    window = text[max(0, start - _CTX_BEFORE):start]
+    return not (_SHELL_CTX.search(window) or _GUIDE_CTX.search(window) or _PARTIAL_CTX.search(window))
+
+
 def scan_reply(reply: str) -> list[CheckedClaim]:
     text = solfege_to_letters(reply)
     out = []
@@ -179,6 +194,8 @@ def scan_reply(reply: str) -> list[CheckedClaim]:
         args = {"symbol": norm_accidentals(m["sym"])}
         claimed = " ".join(split_notes(m["notes"]))
         value, _ = run_tool("get_chord_tones", args)
+        if _not_a_chord_listing(text, m.start(), claimed, value):
+            continue
         out.append(CheckedClaim("get_chord_tones", args, claimed, value,
                                 _compare_chord(text, m.start(), claimed, value), "scanned"))
     # G8 (20/11/2026): ký hiệu hợp âm đứng xa danh sách nốt trong cùng câu ("Shell của Ebmaj7 giữ root, quãng 3, 7,

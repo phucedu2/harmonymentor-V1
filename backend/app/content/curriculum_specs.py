@@ -204,6 +204,13 @@ LESSON_SPECS: list[dict[str, Any]] = [
             f("L01-F06", "Dựng hợp âm A minor (A thứ): gồm những nốt nào?", "A–C–E", "chord.triad_build", "build", "music_engine", {"expected": ["A", "C", "E"]}, {"kind": "build_chord", "symbol": "Am"}, [OMT_TRIADS]),
             f("L01-F07", "Dựng hợp âm B diminished (B giảm): gồm những nốt nào?", "B–D–F", "chord.triad_build", "build", "music_engine", {"expected": ["B", "D", "F"]}, {"kind": "build_chord", "symbol": "Bdim"}, [OMT_TRIADS]),
             f("L01-F08", "Muốn viết một quãng 3 phía trên D, nốt trên phải thuộc họ chữ nào?", "Họ F (F, Fb hoặc F# tùy chất lượng quãng).", "pitch.spelling", "context", "rubric", {"accepted": ["f", "họ f", "ho f"]}, {"mode": "contains_any", "strip_accents": True}, [OMT_INTERVALS, FANK_FUND]),
+            # Thẻ tự diễn đạt (soạn ở draft_specs): Đạt duyệt 05/12/2026 (Phúc báo trong thread), vào hàng đợi ôn thật.
+            f("L01-F09", "F# và Gb có thể là cùng một phím đàn. Vì sao vẫn phải chọn đúng một tên? Tự giải thích bằng lời của bạn, có ví dụ.",
+              "Cùng cao độ nhưng tên nốt do quãng và khung chữ cái quyết định. Ví dụ quãng 3 trưởng trên D phải là F# "
+              "(D–E–F là ba tên chữ cái); viết Gb thì thành quãng 4 giảm.",
+              "pitch.spelling", "recall", "rubric",
+              {"accepted": ["chữ cái", "chu cai", "quãng", "quang", "ngữ cảnh", "ngu canh", "spelling"]},
+              {"mode": "contains_any", "strip_accents": True}, [OMT_INTERVALS, FANK_FUND]),
         ],
     },
     {
