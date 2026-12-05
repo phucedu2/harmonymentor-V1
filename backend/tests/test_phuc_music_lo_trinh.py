@@ -72,7 +72,7 @@ def test_nguoi_hoc_khong_thay_noi_dung_nhap():
         assert l01["block_count"] == 15 and len(l01["blocks"]) == 15
         assert all(b["block_type"] != "compose_link" for b in l01["blocks"])
         assert all(not b["id"].endswith("-BTHE") for b in l01["blocks"])
-        assert l01["review_item_count"] == 8
+        assert l01["review_item_count"] == 9  # + L01-F09 Đạt duyệt 05/12/2026
         assert client.post("/api/v1/lessons/L09/start", headers=auth("demo-user")).status_code == 404
         overview = client.get("/api/v1/learning/overview", headers=auth("demo-user")).json()
         assert [x["lesson_id"] for x in overview["lessons"]] == PUBLISHED_ORDER
@@ -87,18 +87,26 @@ def test_che_do_nhap_hien_du_12_bai(drafts_on):
         l09 = client.get("/api/v1/lessons/L09").json()
         assert l09["status"] == "draft" and [b["block_type"] for b in l09["blocks"]] == ["callout", "theory", "compose_link"]
         l01 = client.get("/api/v1/lessons/L01").json()
-        assert [b["block_type"] for b in l01["blocks"]][-3:] == ["compose_link", "theory", "summary"]
+        # L01-F09 đã duyệt (05/12/2026) nên L01 không còn khối nháp -BTHE; L03 vẫn còn.
+        assert [b["block_type"] for b in l01["blocks"]][-2:] == ["compose_link", "summary"]
+        assert l01["review_item_count"] == 9
+        l03 = client.get("/api/v1/lessons/L03").json()
+        assert any(b["id"] == "L03-BTHE" for b in l03["blocks"])
         # Thẻ nháp chỉ là khối để duyệt, không vào hàng đợi ôn kể cả ở chế độ nháp.
-        assert l01["review_item_count"] == 8
+        assert l03["review_item_count"] == 8
 
 
 def test_the_on_nhap_dung_dang_tu_danh_gia_va_chua_seed():
     published = {item["id"] for spec in LESSON_SPECS for item in spec["review_items"]}
     exercises = {e["id"]: e for spec in LESSON_SPECS for e in spec["exercises"]}
     # Mỗi thẻ tự diễn đạt lại ý của một câu đã chuyển sang trắc nghiệm, cùng kỹ năng.
-    goc = {"L01-F09": "L01-Q05", "L03-F09": "L03-Q05", "L04-F09": "L04-Q06"}
+    goc = {"L03-F09": "L03-Q05", "L04-F09": "L04-Q06"}
     cards = [card for lesson_cards in DRAFT_REVIEW_ITEMS.values() for card in lesson_cards]
     assert sorted(card["id"] for card in cards) == sorted(goc)
+    # L01-F09 Đạt duyệt 05/12/2026: đã vào review_items thật của L01, giữ đúng kỹ năng và nguồn.
+    approved = next(i for i in LESSON_SPECS[0]["review_items"] if i["id"] == "L01-F09")
+    assert approved["skill"] == exercises["L01-Q05"]["skill"] and is_self_check(approved["strategy"], approved["grader_config"])
+    assert approved["provenance"] and all(s["source_id"] in SOURCE_REGISTRY for s in approved["provenance"])
     for card in cards:
         assert card["id"] not in published
         assert is_self_check(card["strategy"], card["grader_config"]), card["id"]

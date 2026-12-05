@@ -25,7 +25,7 @@ def make_user() -> str:
     return user_id
 
 
-def test_curriculum_bank_is_exactly_9_73_70_and_ids_are_unique():
+def test_curriculum_bank_is_exactly_9_73_71_and_ids_are_unique():
     assert len(LESSON_SPECS) == 9
     everything = all_exercises()
     exercises = [x for x in everything if x.get("status", "published") != "draft"]
@@ -33,13 +33,14 @@ def test_curriculum_bank_is_exactly_9_73_70_and_ids_are_unique():
     # 48 câu gốc + 6 câu demo 10/11 (Thắng + Đạt duyệt, phát hành 04/11/2026), L05–L08 (L07 đã tính từ trước) mở 10–11/11, trừ L07-Q06 và L08-Q06 để draft.
     # + 15 câu bổ sung L01–L04 (mỗi kỹ năng đủ 3 câu) và bài L11 "Vòng hợp âm Pop" (6 câu, 6 thẻ), 12/11/2026.
     assert len(exercises) == 73
-    assert len(reviews) == 70
+    # + thẻ L01-F09 (tự diễn đạt) Đạt duyệt 05/12/2026, chuyển từ draft_specs sang.
+    assert len(reviews) == 71
     assert len({x["id"] for x in everything}) == len(everything)
     # + 10 câu draft 14/11/2026 (RS-04: mỗi kỹ năng L05–L07 đủ 3 câu), chờ Đạt duyệt rồi mới phát hành.
     assert [x["id"] for x in everything if x.get("status") == "draft"] == [
         "L05-Q07", "L05-Q08", "L05-Q09", "L06-Q07", "L06-Q08", "L06-Q09", "L06-Q10",
         "L07-Q06", "L07-Q07", "L07-Q08", "L07-Q09", "L08-Q06"]
-    assert len({x["id"] for x in reviews}) == 70
+    assert len({x["id"] for x in reviews}) == 71
 
 
 def test_every_item_is_skill_mapped_and_source_grounded():
@@ -94,7 +95,7 @@ def test_all_eight_lessons_are_migrated():
         expected_exercises = {"L01": 12, "L02": 12, "L03": 12, "L04": 9, "L07": 5, "L08": 5}  # L07-Q06, L08-Q06 draft chờ Đạt; còn lại 6 câu
         for lesson_id in expected_block_counts:
             assert lessons[lesson_id]["exercise_count"] == expected_exercises.get(lesson_id, 6), lesson_id
-            assert lessons[lesson_id]["review_item_count"] == (6 if lesson_id == "L11" else 8)
+            assert lessons[lesson_id]["review_item_count"] == {"L11": 6, "L01": 9}.get(lesson_id, 8)
             assert lessons[lesson_id]["block_count"] == expected_block_counts[lesson_id]
             assert lessons[lesson_id]["status"] == "reviewed"
 

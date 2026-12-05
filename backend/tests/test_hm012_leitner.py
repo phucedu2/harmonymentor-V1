@@ -130,11 +130,11 @@ def test_new_cards_are_due_immediately_after_completing_lesson():
         assert datetime.fromisoformat(body["first_review_due_at"].replace("Z", "+00:00")).replace(
             tzinfo=timezone.utc) <= datetime.now(timezone.utc)
         due = client.get("/api/v1/review/due", headers=headers).json()
-        assert {c["review_item_id"] for c in due} == {f"L01-F{i:02d}" for i in range(1, 9)}
+        assert {c["review_item_id"] for c in due} == {f"L01-F{i:02d}" for i in range(1, 10)}  # F09 Đạt duyệt 05/12/2026
         assert all(c["leitner_box"] == 1 for c in due)
         with SessionLocal() as db:
             states = db.scalars(select(ReviewState).where(ReviewState.user_id == user_id)).all()
-        assert len(states) == 8 and all(aware(s.due_at) <= datetime.now(timezone.utc) for s in states)
+        assert len(states) == 9 and all(aware(s.due_at) <= datetime.now(timezone.utc) for s in states)
         assert all(aware(s.due_at) >= before - timedelta(seconds=5) for s in states)
 
 

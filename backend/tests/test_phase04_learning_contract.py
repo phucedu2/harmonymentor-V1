@@ -28,14 +28,14 @@ def test_lesson_index_and_lesson1_content_are_served_from_backend():
         assert len(lessons) == 9
         l01 = next(x for x in lessons if x["id"] == "L01")
         assert l01["exercise_count"] == 12
-        assert l01["review_item_count"] == 8
+        assert l01["review_item_count"] == 9  # + L01-F09 Đạt duyệt 05/12/2026
         assert l01["block_count"] == 15
 
         detail = client.get("/api/v1/lessons/L01")
         assert detail.status_code == 200
         body = detail.json()
         assert len(body["exercises"]) == 12
-        assert len(body["review_items"]) == 8
+        assert len(body["review_items"]) == 9
         assert len(body["sources"]) == 4
         # Quiz answer keys are server-side only.
         assert "answer_key" not in detail.text
@@ -80,17 +80,17 @@ def test_complete_lesson_activates_review_states_idempotently():
         assert first.status_code == 200
         body = first.json()
         assert body["status"] == "completed"
-        assert body["activated_review_items"] == 8
+        assert body["activated_review_items"] == 9
         assert body["first_review_due_at"] is not None
 
         second = client.post("/api/v1/lessons/L01/complete", json={}, headers=auth(user_id))
         assert second.status_code == 200
-        assert second.json()["activated_review_items"] == 8
+        assert second.json()["activated_review_items"] == 9
 
         reviews = client.get("/api/v1/review/due", params={"include_future": "true"}, headers=auth(user_id))
         assert reviews.status_code == 200
-        assert len(reviews.json()) == 8
-        assert {x["review_item_id"] for x in reviews.json()} == {f"L01-F{i:02d}" for i in range(1, 9)}
+        assert len(reviews.json()) == 9
+        assert {x["review_item_id"] for x in reviews.json()} == {f"L01-F{i:02d}" for i in range(1, 10)}
 
 
 def test_review_answer_follows_leitner_1_2_4_8_16_schedule():

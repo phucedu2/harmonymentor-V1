@@ -152,6 +152,7 @@ node scripts/backing-track/do_hieu_nang.mjs            # cần uvicorn :8000 và
 **Đã xong**
 - Chú giải thuật ngữ: "Quãng tám" nói đúng là *tần số* gấp đôi; "Nửa cung" bỏ cách nói "khoảng cách nhỏ nhất giữa hai phím kề nhau"; thêm ví dụ cho m3, P5, d5. Test khóa số nửa cung và số tên chữ cái khớp mã quãng.
 - 3 thẻ ôn tự diễn đạt **nháp** (L01-F09, L03-F09, L04-F09) cho ba ý đã chuyển sang trắc nghiệm (L01-Q05, L03-Q05, L04-Q06), trong `draft_specs.DRAFT_REVIEW_ITEMS`. Không seed vào `review_items` (bảng chưa có trạng thái nháp); chỉ hiện thành khối nháp `-BTHE` khi bật `SHOW_DRAFT_CONTENT`.
+  - 05/12/2026: L01-F09 Đạt duyệt (Phúc báo), đã chuyển vào `review_items` của L01 (Bài 1 có 9 thẻ). L03-F09, L04-F09 vẫn nháp. Nhãn "Engine nghi sai" ở khối #9 và #16 Bài 1 là báo nhầm, đã sửa luật quét trong `guardrail.scan_reply`.
 - ADR-011 (đề xuất): giữ lộ trình đi thẳng theo Bảng 7, đề nghị sửa câu "rẽ vào một trong ba nhánh" ở SRS 4.1.
 - Luyện tập: mức Khó gợi ý mở sau L03 (trước là L04, nay là Bài 6).
 - CI: mức pytest 409 → 410 (sửa luôn tên bước còn ghi 355).
