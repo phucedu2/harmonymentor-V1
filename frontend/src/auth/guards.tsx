@@ -1,3 +1,7 @@
+// [BV] File này: route guard (lính gác đường dẫn): chưa đăng nhập thì đưa về /dang-nhap, không phải admin thì hiện 403.
+// [BV] Ai gọi: App.tsx bọc các route /app/* và /admin.
+// [BV] Vào → ra: trạng thái đăng nhập + role → hiện trang con, hoặc chuyển hướng / thông báo 403.
+// [BV] Thầy hỏi "học viên sửa code frontend vào được /admin không?" → vào được giao diện trống, nhưng mọi API /admin/* backend trả 403.
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { PageLoader } from "../components/ui/PageLoader";
@@ -11,6 +15,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (status === "loading") return <PageLoader label="Đang kiểm tra đăng nhập…" />;
   if (status === "anonymous") {
     const next = encodeURIComponent(location.pathname + location.search);
+    // [BV] Nhớ trang định vào trong ?next= để đăng nhập xong quay lại đúng chỗ.
     return <Navigate to={`/dang-nhap?next=${next}`} replace />;
   }
   return <>{children}</>;
