@@ -2,6 +2,20 @@
 
 File này ghi lại việc đã xong, việc đang dở, lệnh để chạy lại và việc tiếp theo. Cập nhật sau mỗi phiên việc. Lịch sử trước 27/10/2026 xem `docs/AI_USAGE.md` và các báo cáo trong `docs/giai-doan/`.
 
+## 08/12/2026: gộp `phuc-music` vào `main` (PR #18)
+
+**Đã xong** (báo cáo `docs/giai-doan/gop-main/BAO_CAO.md`)
+- `main` không có commit nào `phuc-music` thiếu, nên không có xung đột. PR #12, #14, #16, #17 đã có nội dung trong `phuc-music`.
+- Chạy thử `docker compose up --build` trên cloud: 6 container khỏe, migration lên head, đăng ký, đăng nhập, học L01, nộp 3 câu, AI Tutor (AI tắt) trả lời có trích dẫn.
+- Gộp bằng merge commit, tag `v1.0-nop-cuoi`, giữ nhánh `phuc-music`.
+
+**Lệnh chạy lại**
+```bash
+git checkout main && git pull
+cp .env.example .env   # điền DB_PASSWORD, JWT_SECRET
+docker compose up --build
+```
+
 ## 04/11/2026: demo AI 10/11 (nhánh `ai/demo-1011`, Draft PR #25, xếp chồng trên `ai/gd4-danh-gia`)
 
 **Đã xong** (báo cáo `docs/giai-doan/demo-1011/BAO_CAO.md`)
