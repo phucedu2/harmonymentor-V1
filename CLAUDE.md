@@ -17,13 +17,13 @@ Phân công: **Thắng** Backend/Engine · **Phúc** Frontend/Audio · **Đạt*
 ```bash
 # Backend (Python 3.11+)
 cd backend && pip install -r requirements.txt
-pytest -q                          # 28/10/2026 (HM-001): 330 passed + 21 skipped (21 test PostgreSQL cần TEST_DATABASE_URL)
+pytest -q                          # 05/12/2026 (PR #101, CI): ≥ 1735 passed + 48 skipped (test PostgreSQL/live cần biến môi trường riêng)
 uvicorn app.main:app --reload      # http://127.0.0.1:8000/docs
 
 # Frontend (Node 22, giống Dockerfile và CI)
 cd frontend && npm ci
 npm run dev                        # http://localhost:5173, proxy /api → :8000
-npm test                           # Vitest: 182 test (HM-001 ký âm/MIDI L01)
+npm test                           # Vitest
 npm run build                      # phải đạt trước khi gộp
 
 # Toàn bộ hệ thống (Docker)
@@ -33,7 +33,7 @@ cp .env.example .env && docker compose up --build   # http://localhost:5173
 cd backend && alembic -c alembic.ini upgrade head && alembic -c alembic.ini check
 ```
 
-CI (`.github/workflows/ci.yml`, xem `docs/CI.md`) chạy trên mọi PR vào `main`: pytest SQLite (0 skip, ≥ 330 đạt), PostgreSQL 16 + pgvector (`alembic upgrade head` + `check`, 21 test HM-010 + migration PR-3, 0 skip), `npm ci && npm test && npm run build`. Thêm test mới thì nâng mức `--min-passed` trong `ci.yml`.
+CI (`.github/workflows/ci.yml`, xem `docs/CI.md`) chạy trên mọi PR vào `main`: pytest SQLite (≥ 1735 đạt), PostgreSQL 16 + pgvector (`alembic upgrade head` + `check`, ≥ 27 test), `npm ci && npm test && npm run build`, Playwright giao diện và Playwright + backend thật. Ruleset `bao-ve-main` bắt buộc 3 check đầu. Thêm test mới thì nâng mức `--min-passed` trong `ci.yml`.
 
 ## Cấu trúc
 
@@ -70,7 +70,7 @@ Module mới đặt theo SRS 10.4: `backend/app/{auth,learning,recommender,nlp,e
 
 ## Quy ước làm việc
 
-- Mỗi giai đoạn một nhánh `phase-<chữ>-<ten-ngan>`, commit nhỏ kiểu `feat(auth): …`, gộp vào `main` qua PR khi nhóm duyệt. Không commit `.env` hay API key.
+- `main` là nhánh chính (từ 08/12/2026 đã gộp toàn bộ `phuc-music` qua PR #18, tag `v1.0-nop-cuoi`; `phuc-music` chỉ giữ làm lịch sử). Việc mới tạo nhánh từ `main`, commit nhỏ kiểu `feat(auth): …`, gộp vào `main` qua PR khi nhóm duyệt. Không commit `.env` hay API key.
 - Đọc file trước khi sửa. Không đổi hành vi Engine nếu không có test mới + ADR.
 - Chạy `pytest` và `npm run build` thật, dán kết quả; không chạy được thì ghi "chưa chạy" và lý do.
 - Báo cáo triển khai và file kiểm chứng của giai đoạn đặt ở `docs/giai-doan/<giai-doan>/`, thêm một dòng vào `docs/giai-doan/README.md`.

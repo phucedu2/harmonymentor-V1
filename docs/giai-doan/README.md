@@ -85,3 +85,4 @@ Các giai đoạn 0.2 → 2.3 là lộ trình của bản code gốc (zip v0.1.0
 - 02/12/2026 — [ADR-044](../decisions/ADR-044-admin-sua-cau-bai-goc.md): Quản trị viên thêm/sửa/ẩn câu của bài gốc L01–L12, seed không ghi đè.
 - 02/12/2026 — [Luồng tài liệu từ PDF tới Qdrant](gop-y-thay-0212/LUONG_TAI_LIEU_QDRANT.md): cắt phần/cắt đoạn, chồng lấn, nơi lưu, thêm/sửa tài liệu, cách kiểm Qdrant trên máy.
 - 04/12/2026 — [Góp ý thầy 04/12](gop-y-thay-0412/BAO_CAO.md) và [ADR-047](../decisions/ADR-047-cong-nhac-ly-nguong-do-duoc.md): cổng nhạc lý không chấm điểm tài liệu toán, xem nhanh 3 trang đầu, ngưỡng 0,38/0,62 đo trên 68 tài liệu; thẻ chưa nhớ dẫn về đoạn giảng. Hai công tắc chatbot (Gemini/mô hình cục bộ) đã bỏ theo quyết định của Phúc ngày 04/12.
+- 08/12/2026 — [Gộp `phuc-music` vào `main`](gop-main/BAO_CAO.md): kiểm xung đột, 4 PR cũ, chạy thử Docker, 17 migration mới, cách sao lưu DB.

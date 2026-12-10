@@ -1,4 +1,6 @@
-# HarmonyMentor AI (`v0.5.4-dev`): nền tảng học nhạc lý thích ứng
+# HarmonyMentor AI: nền tảng học nhạc lý thích ứng
+
+> Nhánh chính là `main` (bản nộp cuối, tag `v1.0-nop-cuoi`, gộp từ `phuc-music` ngày 08/12/2026). Chạy: `cp .env.example .env`, điền `DB_PASSWORD` và `JWT_SECRET`, rồi `docker compose up --build` và mở http://localhost:5173. Báo cáo gộp: [`docs/giai-doan/gop-main/BAO_CAO.md`](docs/giai-doan/gop-main/BAO_CAO.md).
 
 HarmonyMentor is evolving from a deterministic music-theory prototype into a source-grounded learning platform. Phase 2 adds the first interactive music layer and also fixes a pedagogical problem found during Phase 1 testing: Lessons 1-4 were structurally complete but too compressed for a true beginner.
 
