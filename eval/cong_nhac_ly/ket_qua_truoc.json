@@ -1,0 +1,657 @@
+{
+ "ngay": "2026-12-04",
+ "so_tai_lieu": 68,
+ "nhom": {
+  "music": 31,
+  "offtopic": 30,
+  "boundary": 7
+ },
+ "nguong_chon": {
+  "low": 0.41,
+  "high": 0.67,
+  "max_offtopic": 0.669,
+  "max_non_music": 0.669,
+  "min_music": 0.423,
+  "next_music_above_non_music": 0.677
+ },
+ "sai_voi_nguong_chon": {
+  "music_rejected": [],
+  "offtopic_accepted": [],
+  "boundary_accepted": [],
+  "music_pending": [
+   "M17",
+   "M31"
+  ],
+  "offtopic_pending": [
+   "O02",
+   "O03",
+   "O04",
+   "O10",
+   "O16",
+   "O20",
+   "O26",
+   "O28",
+   "O29"
+  ]
+ },
+ "sai_voi_nguong_cu_035_060": {
+  "music_rejected": [],
+  "offtopic_accepted": [
+   "O28"
+  ],
+  "boundary_accepted": [],
+  "music_pending": [
+   "M17",
+   "M31"
+  ],
+  "offtopic_pending": [
+   "O02",
+   "O03",
+   "O04",
+   "O08",
+   "O10",
+   "O16",
+   "O20",
+   "O26",
+   "O27",
+   "O29",
+   "O30"
+  ]
+ },
+ "leave_one_out_sai": [
+  "M17",
+  "O28"
+ ],
+ "bootstrap": {
+  "low_p5": 0.41,
+  "low_p95": 0.67,
+  "high_p5": 0.57,
+  "high_p95": 0.72
+ },
+ "xau_nhat_nhung_1": {
+  "max_offtopic": 0.998,
+  "vuot_low": [
+   "O01",
+   "O02",
+   "O03",
+   "O04",
+   "O05",
+   "O06",
+   "O07",
+   "O08",
+   "O09",
+   "O10",
+   "O11",
+   "O12",
+   "O13",
+   "O14",
+   "O15",
+   "O16",
+   "O17",
+   "O18",
+   "O19",
+   "O20",
+   "O21",
+   "O22",
+   "O23",
+   "O24",
+   "O25",
+   "O26",
+   "O27",
+   "O28",
+   "O29",
+   "O30"
+  ]
+ },
+ "xem_nhanh": {
+  "min_music": null,
+  "max_khong_nhac_ly": null,
+  "so_tai_lieu_dai": 0
+ },
+ "diem": [
+  {
+   "id": "M01",
+   "label": "music",
+   "group": "quang",
+   "score": 0.994,
+   "lexicon": 0.988,
+   "quick": null
+  },
+  {
+   "id": "M02",
+   "label": "music",
+   "group": "hop-am",
+   "score": 0.993,
+   "lexicon": 0.986,
+   "quick": null
+  },
+  {
+   "id": "M03",
+   "label": "music",
+   "group": "hop-am-bay",
+   "score": 0.993,
+   "lexicon": 0.986,
+   "quick": null
+  },
+  {
+   "id": "M04",
+   "label": "music",
+   "group": "am-giai",
+   "score": 0.998,
+   "lexicon": 0.997,
+   "quick": null
+  },
+  {
+   "id": "M05",
+   "label": "music",
+   "group": "nhip",
+   "score": 0.829,
+   "lexicon": 0.659,
+   "quick": null
+  },
+  {
+   "id": "M06",
+   "label": "music",
+   "group": "chuc-nang",
+   "score": 0.96,
+   "lexicon": 0.993,
+   "quick": null
+  },
+  {
+   "id": "M07",
+   "label": "music",
+   "group": "so-la-ma",
+   "score": 0.995,
+   "lexicon": 0.99,
+   "quick": null
+  },
+  {
+   "id": "M08",
+   "label": "music",
+   "group": "dau-hoa",
+   "score": 0.981,
+   "lexicon": 0.963,
+   "quick": null
+  },
+  {
+   "id": "M09",
+   "label": "music",
+   "group": "dao-hop-am",
+   "score": 0.929,
+   "lexicon": 0.912,
+   "quick": null
+  },
+  {
+   "id": "M10",
+   "label": "music",
+   "group": "muon-hop-am",
+   "score": 0.945,
+   "lexicon": 0.966,
+   "quick": null
+  },
+  {
+   "id": "M11",
+   "label": "music",
+   "group": "khuong-nhac",
+   "score": 0.677,
+   "lexicon": 0.523,
+   "quick": null
+  },
+  {
+   "id": "M12",
+   "label": "music",
+   "group": "giai-dieu",
+   "score": 0.773,
+   "lexicon": 0.869,
+   "quick": null
+  },
+  {
+   "id": "M13",
+   "label": "music",
+   "group": "jazz",
+   "score": 0.852,
+   "lexicon": 0.999,
+   "quick": null
+  },
+  {
+   "id": "M14",
+   "label": "music",
+   "group": "guitar",
+   "score": 0.802,
+   "lexicon": 0.959,
+   "quick": null
+  },
+  {
+   "id": "M15",
+   "label": "music",
+   "group": "chuyen-giong",
+   "score": 0.82,
+   "lexicon": 0.97,
+   "quick": null
+  },
+  {
+   "id": "M16",
+   "label": "music",
+   "group": "dem-nua-cung",
+   "score": 0.994,
+   "lexicon": 0.987,
+   "quick": null
+  },
+  {
+   "id": "M17",
+   "label": "music",
+   "group": "nhip-kep",
+   "score": 0.423,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "M18",
+   "label": "music",
+   "group": "pentatonic",
+   "score": 0.848,
+   "lexicon": 0.882,
+   "quick": null
+  },
+  {
+   "id": "M19",
+   "label": "music",
+   "group": "en-intervals",
+   "score": 0.982,
+   "lexicon": 0.964,
+   "quick": null
+  },
+  {
+   "id": "M20",
+   "label": "music",
+   "group": "en-cadence",
+   "score": 0.808,
+   "lexicon": 0.999,
+   "quick": null
+  },
+  {
+   "id": "M21",
+   "label": "music",
+   "group": "en-seventh",
+   "score": 1.0,
+   "lexicon": 1.0,
+   "quick": null
+  },
+  {
+   "id": "M22",
+   "label": "music",
+   "group": "en-modes",
+   "score": 0.753,
+   "lexicon": 0.999,
+   "quick": null
+  },
+  {
+   "id": "M23",
+   "label": "music",
+   "group": "en-key-sig",
+   "score": 0.901,
+   "lexicon": 1.0,
+   "quick": null
+  },
+  {
+   "id": "M24",
+   "label": "music",
+   "group": "en-voice-leading",
+   "score": 0.764,
+   "lexicon": 0.984,
+   "quick": null
+  },
+  {
+   "id": "M25",
+   "label": "music",
+   "group": "sach",
+   "score": 0.923,
+   "lexicon": 0.966,
+   "quick": null
+  },
+  {
+   "id": "M26",
+   "label": "music",
+   "group": "sach",
+   "score": 0.886,
+   "lexicon": 0.993,
+   "quick": null
+  },
+  {
+   "id": "M27",
+   "label": "music",
+   "group": "ngan-dan",
+   "score": 0.943,
+   "lexicon": 0.999,
+   "quick": null
+  },
+  {
+   "id": "M28",
+   "label": "music",
+   "group": "bai-tap",
+   "score": 0.922,
+   "lexicon": 0.992,
+   "quick": null
+  },
+  {
+   "id": "M29",
+   "label": "music",
+   "group": "lan-lon",
+   "score": 0.767,
+   "lexicon": 0.803,
+   "quick": null
+  },
+  {
+   "id": "M30",
+   "label": "music",
+   "group": "sach-thieu-muc-luc",
+   "score": 0.878,
+   "lexicon": 0.953,
+   "quick": null
+  },
+  {
+   "id": "M31",
+   "label": "music",
+   "group": "sach-loi-cam-on",
+   "score": 0.593,
+   "lexicon": 0.557,
+   "quick": null
+  },
+  {
+   "id": "O01",
+   "label": "offtopic",
+   "group": "toan-dai-so",
+   "score": 0.102,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O02",
+   "label": "offtopic",
+   "group": "toan-ky-hieu",
+   "score": 0.537,
+   "lexicon": 0.856,
+   "quick": null
+  },
+  {
+   "id": "O03",
+   "label": "offtopic",
+   "group": "toan-ma-tran",
+   "score": 0.466,
+   "lexicon": 0.859,
+   "quick": null
+  },
+  {
+   "id": "O04",
+   "label": "offtopic",
+   "group": "toan-cap-so",
+   "score": 0.568,
+   "lexicon": 0.961,
+   "quick": null
+  },
+  {
+   "id": "O05",
+   "label": "offtopic",
+   "group": "toan-thong-ke",
+   "score": 0.209,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O06",
+   "label": "offtopic",
+   "group": "toan-giai-tich",
+   "score": 0.094,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O07",
+   "label": "offtopic",
+   "group": "toan-sach",
+   "score": 0.153,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O08",
+   "label": "offtopic",
+   "group": "toan-hinh",
+   "score": 0.407,
+   "lexicon": 0.625,
+   "quick": null
+  },
+  {
+   "id": "O09",
+   "label": "offtopic",
+   "group": "vat-ly-co",
+   "score": 0.061,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O10",
+   "label": "offtopic",
+   "group": "vat-ly-dien",
+   "score": 0.523,
+   "lexicon": 0.88,
+   "quick": null
+  },
+  {
+   "id": "O11",
+   "label": "offtopic",
+   "group": "hoa-hoc",
+   "score": 0.187,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O12",
+   "label": "offtopic",
+   "group": "sinh-hoc",
+   "score": 0.16,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O13",
+   "label": "offtopic",
+   "group": "van-hoc",
+   "score": 0.027,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O14",
+   "label": "offtopic",
+   "group": "lich-su",
+   "score": 0.0,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O15",
+   "label": "offtopic",
+   "group": "nau-an",
+   "score": 0.026,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O16",
+   "label": "offtopic",
+   "group": "lap-trinh",
+   "score": 0.467,
+   "lexicon": 0.88,
+   "quick": null
+  },
+  {
+   "id": "O17",
+   "label": "offtopic",
+   "group": "lap-trinh",
+   "score": 0.176,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O18",
+   "label": "offtopic",
+   "group": "kinh-te",
+   "score": 0.091,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O19",
+   "label": "offtopic",
+   "group": "the-thao",
+   "score": 0.0,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O20",
+   "label": "offtopic",
+   "group": "y-te",
+   "score": 0.481,
+   "lexicon": 0.962,
+   "quick": null
+  },
+  {
+   "id": "O21",
+   "label": "offtopic",
+   "group": "dia-ly",
+   "score": 0.198,
+   "lexicon": 0.397,
+   "quick": null
+  },
+  {
+   "id": "O22",
+   "label": "offtopic",
+   "group": "tieng-anh",
+   "score": 0.208,
+   "lexicon": 0.406,
+   "quick": null
+  },
+  {
+   "id": "O23",
+   "label": "offtopic",
+   "group": "phap-ly",
+   "score": 0.076,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O24",
+   "label": "offtopic",
+   "group": "toan-sach-en",
+   "score": 0.016,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O25",
+   "label": "offtopic",
+   "group": "toan-de-thi",
+   "score": 0.114,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "O26",
+   "label": "offtopic",
+   "group": "toan-bang-tinh",
+   "score": 0.541,
+   "lexicon": 0.997,
+   "quick": null
+  },
+  {
+   "id": "O27",
+   "label": "offtopic",
+   "group": "nau-an",
+   "score": 0.351,
+   "lexicon": 0.702,
+   "quick": null
+  },
+  {
+   "id": "O28",
+   "label": "offtopic",
+   "group": "toan-ky-hieu",
+   "score": 0.669,
+   "lexicon": 0.967,
+   "quick": null
+  },
+  {
+   "id": "O29",
+   "label": "offtopic",
+   "group": "toan-sach-ky-hieu",
+   "score": 0.454,
+   "lexicon": 0.518,
+   "quick": null
+  },
+  {
+   "id": "O30",
+   "label": "offtopic",
+   "group": "toan-de-dai",
+   "score": 0.395,
+   "lexicon": 0.563,
+   "quick": null
+  },
+  {
+   "id": "B01",
+   "label": "boundary",
+   "group": "loi-bai-hat",
+   "score": 0.309,
+   "lexicon": 0.437,
+   "quick": null
+  },
+  {
+   "id": "B02",
+   "label": "boundary",
+   "group": "tin-ca-si",
+   "score": 0.075,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "B03",
+   "label": "boundary",
+   "group": "lich-su-am-nhac",
+   "score": 0.032,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "B04",
+   "label": "boundary",
+   "group": "vat-ly-am",
+   "score": 0.492,
+   "lexicon": 0.379,
+   "quick": null
+  },
+  {
+   "id": "B05",
+   "label": "boundary",
+   "group": "nhac-cu",
+   "score": 0.0,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "B06",
+   "label": "boundary",
+   "group": "su-kien",
+   "score": 0.096,
+   "lexicon": 0.0,
+   "quick": null
+  },
+  {
+   "id": "B07",
+   "label": "boundary",
+   "group": "sach-lan-lon",
+   "score": 0.295,
+   "lexicon": 0.223,
+   "quick": null
+  }
+ ]
+}

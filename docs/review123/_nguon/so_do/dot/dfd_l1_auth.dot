@@ -1,0 +1,62 @@
+digraph G {
+  graph [fontname="Liberation Serif", bgcolor=white, pad=0.2 , rankdir=TB, nodesep=0.3, ranksep=0.9];
+  node [fontname="Liberation Serif", fontsize=11, color=black];
+  edge [fontname="Liberation Serif", fontsize=9, color=black];
+  P1 [shape=circle, width=1.25, fixedsize=true, fontsize=10, label="1.0
+Register"];
+  P2 [shape=circle, width=1.25, fixedsize=true, fontsize=10, label="2.0
+Login +
+temporary lock"];
+  P3 [shape=circle, width=1.25, fixedsize=true, fontsize=10, label="3.0
+Refresh /
+logout"];
+  P4 [shape=circle, width=1.25, fixedsize=true, fontsize=10, label="4.0
+Profile &
+role check"];
+  P5 [shape=circle, width=1.25, fixedsize=true, fontsize=10, label="5.0
+Manage users
+(admin)"];
+  P22 [shape=circle, width=1.25, fixedsize=true, fontsize=10, label="22.0
+Forgot / reset /
+change password"];
+  P23 [shape=circle, width=1.25, fixedsize=true, fontsize=10, label="23.0
+Verify e-mail"];
+  U [shape=box, label="Guest / Learner"];
+  A [shape=box, label="Admin"];
+  MB [shape=box, label="Mail server"];
+  D1 [shape=record, fontsize=10, label="{D1|users}"];
+  D2 [shape=record, fontsize=10, label="{D2|refresh_tokens}"];
+  R1 [shape=record, fontsize=10, label="{R1|Redis login_fail:ip|email}"];
+  D20 [shape=record, fontsize=10, label="{D20|admin_audit_log}"];
+  D21 [shape=record, fontsize=10, label="{D21|password_reset_tokens}"];
+  D22 [shape=record, fontsize=10, label="{D22|email_verification_tokens}"];
+  U -> P1 [label="name, e-mail, password"];
+  P1 -> D1 [label="new user (bcrypt hash)"];
+  P1 -> U [label="access JWT"];
+  U -> P2 [label="e-mail, password"];
+  P2 -> R1 [label="count failures"];
+  R1 -> P2 [label="locked seconds"];
+  D1 -> P2 [label="hashed_password, role"];
+  P2 -> D2 [label="refresh token hash"];
+  P2 -> U [label="JWT / 401 / 429"];
+  U -> P3 [label="refresh cookie"];
+  D2 -> P3 [label="valid token"];
+  P3 -> U [label="new JWT"];
+  U -> P4 [label="Bearer JWT"];
+  D1 -> P4 [label="user row"];
+  P4 -> U [label="profile / 403"];
+  A -> P5 [label="lock / unlock"];
+  P5 -> D1 [label="is_active"];
+  P5 -> D20 [label="action log"];
+  U -> P22 [label="e-mail / new password"];
+  P22 -> D21 [label="token hash (SHA-256), 30 min"];
+  P22 -> MB [label="reset link"];
+  D21 -> P22 [label="valid, unused token"];
+  P22 -> D1 [label="new hash, password_changed_at"];
+  P22 -> D2 [label="revoke old sessions"];
+  P1 -> D22 [label="token hash (24 h)"];
+  P1 -> MB [label="verification link"];
+  U -> P23 [label="link token"];
+  D22 -> P23 [label="valid token"];
+  P23 -> D1 [label="email_verified_at"];
+}

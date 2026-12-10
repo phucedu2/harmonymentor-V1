@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -20,7 +22,9 @@ from ..db.models import (
     User,
 )
 from ..content import versioning
-from .grading_service import GradeOutcome, grade_payload, is_self_check
+from ..content.overrides import hidden_lesson_ids, lesson_sort_key
+from . import mastery_service
+from .grading_service import GradeOutcome, InputRejected, grade_payload, is_open_question, is_self_check, validate_input  # noqa: F401
 from .review_scheduler import activate_lesson_reviews, apply_review_result
 
 
@@ -87,32 +91,43 @@ def wrong_attempt_count(db: Session, user_id: str, exercise_id: str) -> int:
 
 
 def submit_attempt(db: Session, user_id: str, version_id: str, answer,
-                   input_method: str = "text") -> tuple[Attempt, GradeOutcome]:
-    require_user(db, user_id)
+                   input_method: str | None = None, now: datetime | None = None) -> tuple[Attempt, GradeOutcome]:
+    user = require_user(db, user_id)
     version, exercise = require_exercise_version(db, version_id)
+    now = now or utcnow()
+    # HM-011: cách nhập do phiên bản quyết định; sai thì ném InputRejected trước khi chấm, không ghi lượt làm.
+    if is_open_question(version.grading_strategy):
+        # Câu mở không có đúng/sai tất định nên không ghi lượt làm (không chạm mastery); dùng /practice/open-feedback.
+        raise InputRejected("OPEN_QUESTION")
+    method = validate_input(version.options, version.grader_config, answer, input_method)
     # Cách chấm lấy từ ảnh chụp của phiên bản, không lấy từ exercises (HM-003: bản cũ rubric từng bị chấm bằng exact).
     outcome = grade_payload(version.grading_strategy, version.answer_key, version.grader_config, answer,
-                            input_method=input_method)
+                            input_method=method)
     attempt = Attempt(
         id=str(uuid4()), user_id=user_id, exercise_version_id=version.id, answer=answer,
         correct=outcome.correct, score=outcome.score, primary_error=outcome.primary_error,
-        feedback=outcome.feedback,
+        feedback=outcome.feedback, created_at=now,
+        # Nguyên tắc 8: lượt của Admin xem trước bài không tính mastery/thống kê.
+        is_test=user.role == "admin",
     )
     db.add(attempt)
     db.flush()
     for error in outcome.errors:
         code = error.get("code", "UNKNOWN")
         db.add(AttemptError(attempt_id=attempt.id, code=code, detail={k: v for k, v in error.items() if k != "code"}))
+    # Cùng giao dịch: lượt làm và mastery được ghi cùng nhau hoặc không ghi gì.
+    mastery_service.record_attempt(db, attempt, exercise.id, exercise.skill_id, now)
     db.commit()
     return attempt, outcome
 
 
-def complete_lesson(db: Session, user_id: str, lesson_id: str) -> tuple[LessonProgress, list[ReviewState]]:
+def complete_lesson(db: Session, user_id: str, lesson_id: str,
+                    now: datetime | None = None) -> tuple[LessonProgress, list[ReviewState]]:
     require_user(db, user_id)
     lesson = db.get(Lesson, lesson_id)
     if lesson is None:
         raise LookupError("LESSON_NOT_FOUND")
-    now = utcnow()
+    now = now or utcnow()
     _insert_progress_if_missing(db, user_id, lesson_id, now)
     # Khóa dòng tiến độ: các lượt "Hoàn thành" song song chạy lần lượt, nên thẻ ôn không bị chèn trùng (HM-010).
     progress = db.scalar(select(LessonProgress).where(
@@ -127,8 +142,9 @@ def complete_lesson(db: Session, user_id: str, lesson_id: str) -> tuple[LessonPr
             .where(Attempt.user_id == user_id, Attempt.correct.is_(True))
         ).all())
         # Chỉ tính câu đang hiện cho người học; đúng ở bất kỳ phiên bản nào của câu cũng được tính (6A).
+        # Câu mở (ADR-028) không có đúng/sai tất định nên không chặn việc hoàn thành bài.
         active_ids = [e.id for e in sorted(lesson.exercises, key=lambda e: e.position)
-                      if versioning.current_version(e) is not None]
+                      if (v := versioning.current_version(e)) is not None and not is_open_question(v.grading_strategy)]
         if not active_ids:
             # Bài chưa có câu, toàn nháp, toàn retired hoặc bản hiện hành missing: danh sách "còn thiếu"
             # rỗng không có nghĩa là đã học xong.
@@ -146,10 +162,12 @@ def complete_lesson(db: Session, user_id: str, lesson_id: str) -> tuple[LessonPr
     return progress, states
 
 
-def answer_review(db: Session, user_id: str, review_item_id: str, answer, rating: str, response_time_ms: int | None):
+def answer_review(db: Session, user_id: str, review_item_id: str, answer, rating: str, response_time_ms: int | None,
+                  now: datetime | None = None):
     require_user(db, user_id)
+    now = now or utcnow()
     item = db.get(ReviewItem, review_item_id)
-    if item is None:
+    if item is None or item.deleted_at is not None:
         raise LookupError("REVIEW_ITEM_NOT_FOUND")
     state = db.scalar(select(ReviewState).where(
         ReviewState.user_id == user_id,
@@ -157,7 +175,10 @@ def answer_review(db: Session, user_id: str, review_item_id: str, answer, rating
     ))
     if state is None:
         raise LookupError("REVIEW_STATE_NOT_ACTIVE")
-    if is_self_check(item.grading_strategy, item.grader_config) and rating != "auto":
+    if is_self_check(item.grading_strategy, item.grader_config) and rating == "auto":
+        # RS-25: câu ý mở không được chấm theo từ khóa; bắt buộc người học tự đánh giá.
+        raise ValueError("SELF_CHECK_REQUIRES_RATING")
+    if is_self_check(item.grading_strategy, item.grader_config):
         # Thẻ ý mở: người học lật thẻ rồi tự đánh giá, máy không đoán nghĩa câu tự luận.
         correct = rating != "again"
         outcome = GradeOutcome(correct, 1.0 if correct else 0.0, None if correct else "SELF_REPORTED_MISS",
@@ -167,20 +188,26 @@ def answer_review(db: Session, user_id: str, review_item_id: str, answer, rating
         if not outcome.correct:
             # Ôn tập khác bài kiểm tra: sai thì cho xem đáp án ngay để lần sau nhớ đúng.
             outcome.feedback = f"Đáp án: {item.back}."
-    applied = apply_review_result(state, outcome.correct, rating)
+    due_before = state.due_at
+    applied = apply_review_result(state, outcome.correct, rating, now=now)
     review_attempt = ReviewAttempt(
         id=str(uuid4()), review_state_id=state.id, answer=answer, correct=outcome.correct,
-        rating=applied, response_time_ms=response_time_ms,
+        rating=applied, response_time_ms=response_time_ms, due_before=due_before, created_at=now,
     )
     db.add(review_attempt)
+    db.flush()
+    mastery_service.record_review(db, user_id=user_id, item=item, review_attempt_id=review_attempt.id,
+                                  correct=outcome.correct, due_before=due_before, now=now)
     db.commit()
     return review_attempt, state, item, outcome, applied
 
 
 def start_lesson(db: Session, user_id: str, lesson_id: str) -> LessonProgress:
-    require_user(db, user_id)
+    user = require_user(db, user_id)
     lesson = db.get(Lesson, lesson_id)
-    if lesson is None:
+    # Quản trị viên xem trước bài đang ẩn (ADR-033, 7B) vẫn mở được; lượt làm của Admin là is_test nên không tính thống kê.
+    hidden = lesson_id in hidden_lesson_ids(db) and user.role != "admin"
+    if lesson is None or not versioning.lesson_visible(lesson) or hidden:
         raise LookupError("LESSON_NOT_FOUND")
     # Frontend có thể gọi start nhiều lần cùng lúc (StrictMode, mở lại bài); "đọc rồi thêm" sẽ đụng
     # uq_user_lesson_progress trên PostgreSQL (HM-010), nên chèn kiểu "có rồi thì bỏ qua".
@@ -206,9 +233,22 @@ def _insert_progress_if_missing(db: Session, user_id: str, lesson_id: str, now: 
                .on_conflict_do_nothing(index_elements=["user_id", "lesson_id"]))
 
 
+def visible_lessons(db: Session) -> list[Lesson]:
+    """Bài người học được thấy, theo thứ tự SRS Bảng 7; bài nháp chỉ hiện khi bật SHOW_DRAFT_CONTENT."""
+    lessons = db.scalars(select(Lesson).order_by(lesson_sort_key(), Lesson.id)).unique().all()
+    hidden = hidden_lesson_ids(db)  # bài Quản trị viên đã ẩn (ADR-023)
+    return [lesson for lesson in lessons if versioning.lesson_visible(lesson) and lesson.id not in hidden]
+
+
+def display_order(lessons: list[Lesson]) -> dict[str, int]:
+    """Số "Bài n" hiển thị = vị trí trong danh sách đang thấy, để bài nháp bị ẩn không tạo lỗ (Bài 2 → Bài 5)."""
+    return {lesson.id: index for index, lesson in enumerate(lessons, start=1)}
+
+
 def learning_overview(db: Session, user_id: str) -> dict:
     require_user(db, user_id)
-    lessons = db.scalars(select(Lesson).order_by(Lesson.order_index)).unique().all()
+    lessons = visible_lessons(db)
+    orders = display_order(lessons)
     progresses = {p.lesson_id: p for p in db.scalars(select(LessonProgress).where(LessonProgress.user_id == user_id)).all()}
 
     attempt_rows = db.execute(
@@ -252,7 +292,7 @@ def learning_overview(db: Session, user_id: str) -> dict:
             practice_percent = 100
         lesson_rows.append({
             "lesson_id": lesson.id,
-            "order": lesson.order_index,
+            "order": orders[lesson.id],
             "title": lesson.title,
             "track": lesson.track,
             "status": status,
@@ -277,3 +317,73 @@ def learning_overview(db: Session, user_id: str) -> dict:
         "upcoming_reviews": upcoming_reviews,
         "lessons": lesson_rows,
     }
+
+
+def learned_flashcards(db: Session, user_id: str) -> dict:
+    """Thẻ ghi nhớ tổng hợp ở trang Luyện tập (góp ý thầy 02/12/2026, Phúc chọn A).
+
+    Chỉ lấy thẻ của bài người học đã mở hoặc đã hoàn thành, vì thẻ của bài chưa học sẽ hỏi điều chưa dạy.
+    Đây là lật thẻ tự do: KHÔNG ghi lượt, KHÔNG đổi lịch ôn Leitner (lịch ôn vẫn ở trang Tiến độ).
+    """
+    require_user(db, user_id)
+    lessons = visible_lessons(db)
+    orders = display_order(lessons)
+    progresses = {p.lesson_id: p.status for p in db.scalars(select(LessonProgress).where(LessonProgress.user_id == user_id)).all()}
+    out = []
+    for lesson in lessons:
+        status = progresses.get(lesson.id)
+        cards = [r for r in sorted(lesson.review_items, key=lambda x: x.id) if r.deleted_at is None]
+        if status is None or not cards:
+            continue
+        out.append({
+            "lesson_id": lesson.id, "order": orders[lesson.id], "title": lesson.title,
+            "status": "completed" if status == "completed" else "started",
+            "cards": [{"id": r.id, "mode": r.mode, "front": r.front, "back": r.back,
+                       "block_id": card_block(r.front + " " + r.back, lesson.blocks)} for r in cards],
+        })
+    return {"lessons": out}
+
+
+# Khối dạy kiến thức (lý thuyết, bảng thuật ngữ, khuông nhạc, khám phá tương tác). Bỏ checkpoint, tóm tắt, nghe, sáng tác:
+# người chưa nhớ cần đọc lại chỗ GIẢNG, không phải bảng tóm tắt hay câu hỏi.
+_STUDY_BLOCKS = {"theory", "glossary", "notation", "key_overview", "interactive", "progression"}
+
+
+def _texts(value) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [t for x in value for t in _texts(x)]
+    if isinstance(value, dict):
+        return [t for k, x in value.items() if k not in ("status", "exercise_id") for t in _texts(x)]
+    return []
+
+
+def _study_block(block) -> bool:
+    payload = block.payload or {}
+    if payload.get("status"):                 # khối nháp chờ Đạt duyệt: không đưa người học tới
+        return False
+    return block.block_type in _STUDY_BLOCKS or str(block.block_type).endswith("_explorer")
+
+
+def card_block(card_text: str, blocks) -> str | None:
+    """Khối kiến thức trong bài giảng gần nhất với thẻ (góp ý thầy 04/12/2026: thẻ chưa nhớ cần chỗ bổ sung kiến thức).
+
+    Chấm bằng từ chung có trọng số IDF trong phạm vi một bài (từ hiếm như "Cmaj7", "nửa cung" nặng hơn từ có ở mọi khối).
+    Tất định, không gọi AI. Không khối nào có từ chung thì trả None: giao diện mở đầu bài thay vì đoán bừa."""
+    from ..ai.tutor.bm25 import tokenize
+
+    docs = [(b.id, set(tokenize(" ".join(_texts(b.payload or {}))))) for b in sorted(blocks, key=lambda x: x.position)
+            if _study_block(b)]
+    docs = [(i, toks) for i, toks in docs if toks]
+    query = set(tokenize(card_text))
+    if not docs or not query:
+        return None
+    n = len(docs)
+    df = {t: sum(t in toks for _, toks in docs) for t in query}
+    best_id, best = None, 0.0
+    for block_id, toks in docs:
+        score = sum(math.log(1 + n / df[t]) for t in query & toks)
+        if score > best:          # bằng điểm thì giữ khối đứng trước: chỗ khái niệm được giảng lần đầu
+            best_id, best = block_id, score
+    return best_id
